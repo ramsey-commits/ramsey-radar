@@ -211,7 +211,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <p class="mute">Arsa Radarı iki parçadan oluşur: telefonundaki Firefox'ta çalışan <b>Toplayıcı</b> ilanları sitelerden kaydeder, bu <b>Panel</b> onları karşılaştırır ve en uygun olanları öne çıkarır.</p>
     <div class="flow"><div><b>1</b>Sitede gez</div><div><b>2</b>Kaydet</div><div><b>3</b>Panele aktar</div><div><b>4</b>Karşılaştır</div></div>
   </div>
-  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a href="#r-sorun">Sorun çözme</a></nav>
+  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a class="gh-only" href="#r-esitle">Eşitleme</a><a href="#r-sorun">Sorun çözme</a></nav>
 
   <div class="panel" id="r-kurulum">
     <h2>İlk kurulum <span class="mute" style="font-size:14px;font-weight:500">· bir kez, 5 dakika</span></h2>
@@ -263,6 +263,18 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <p class="mute" style="font-size:13.5px" id="usVer"></p>
   </div>
 
+  <div class="panel gh-only" id="r-esitle">
+    <h2>Cihazlar arası eşitleme <span class="mute" style="font-size:14px;font-weight:500">· bir kez, 10 dakika</span></h2>
+    <p class="mute" style="margin:4px 0 0">Telefon ve tabletin aynı ilanları, notları ve fiyat geçmişlerini görür. Veri GitHub'daki <b>gizli</b> bir depoda tutulur; sadece sen erişebilirsin.</p>
+    <ol class="stp">
+      <li><b class="t">Gizli depo aç</b><p>GitHub'da <span class="kbd">+</span> → <span class="kbd">New repository</span>. Ad: <b>ramsey-radar-veri</b>. <b>Private</b> seç. “Add a README file” işaretle → <span class="kbd">Create repository</span>.</p></li>
+      <li><b class="t">Erişim anahtarı oluştur</b><p>Tarayıcıda <b>github.com/settings/personal-access-tokens/new</b> adresini aç (gerekirse masaüstü sitesi). Token name: <i>Arsa Radarı</i>. Expiration: <i>1 yıl</i> (ya da en uzun seçenek). Repository access: <span class="kbd">Only select repositories</span> → <b>ramsey-radar-veri</b>. Permissions → Repository permissions → <span class="kbd">Contents</span>: <b>Read and write</b>. En altta <span class="kbd">Generate token</span>.</p></li>
+      <li><b class="t">Anahtarı kopyala</b><p><i>github_pat_</i> ile başlayan anahtar bir kez gösterilir. Kopyala; kaybedersen yenisini oluşturursun.</p></li>
+      <li><b class="t">Her cihazda bağla</b><p>Panel → <span class="kbd">Veri</span> → “Cihazlar arası eşitleme”: anahtarı yapıştır → <span class="kbd">Bağlan ve eşitle</span>. Diğer cihazda da aynısını yap. Önce verisi çok olan cihazı bağla.</p></li>
+    </ol>
+    <p class="mute" style="font-size:13.5px">Toplayıcının takip listesi ve kayıtları cihaza özeldir; eşitlenen panel verisidir. Anahtarın süresi dolunca 2–4. adımları tekrarla.</p>
+  </div>
+
   <div class="panel faq" id="r-sorun">
     <h2>Sorun çözme</h2>
     <details><summary>Yeşil kaydet butonu çıkmıyor</summary><p>Sayfayı Firefox'ta açtığından emin ol (uygulamada değil). Tampermonkey'de betiğin açık (yeşil) olduğunu kontrol et ve sayfayı yenile.</p></details>
@@ -275,6 +287,22 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   </div>
 </section>
 <section class="view" id="v-data" hidden>
+  <div class="panel gh-only" id="syncPanel">
+    <h2>Cihazlar arası eşitleme</h2>
+    <p id="syncDurum" class="mute" style="margin:4px 0 10px;font-size:14px"></p>
+    <div id="syncForm">
+      <div class="grid2">
+        <div class="f full"><label for="syncRepo">Gizli veri deposu</label><input id="syncRepo" value="ramsey-commits/ramsey-radar-veri" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="f full"><label for="syncToken">Erişim anahtarı (token)</label><input id="syncToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+      </div>
+      <div class="row"><button class="btn pri" id="syncBagla" type="button">Bağlan ve eşitle</button></div>
+      <p class="mute" style="font-size:13px">Anahtar sadece bu cihazda saklanır. Kurulum adımları Rehber → “Cihazlar arası eşitleme”de.</p>
+    </div>
+    <div id="syncOn" hidden>
+      <p style="margin:0 0 8px;font-size:14px">Bağlı depo: <b id="syncRepoAd"></b>. Panel açıldığında ve her değişiklikten birkaç saniye sonra kendiliğinden eşitlenir.</p>
+      <div class="row"><button class="btn pri" id="syncSimdi" type="button">Şimdi eşitle</button><button class="btn danger" id="syncKes" type="button">Bağlantıyı kaldır</button></div>
+    </div>
+  </div>
   <div class="panel">
     <h2>Toplayıcıdan ilan aktar</h2>
     <p id="tpDurum" style="margin:4px 0 8px;font-size:14px"></p>
@@ -1185,8 +1213,8 @@ async function load(){
   try{const v=localStorage.getItem(DBN);storeKind='localStorage';return v?JSON.parse(v):null}catch(e){}
   storeKind='bellek';return mem;
 }
-async function save(){
-  mem=state;
+async function save(syncYok){
+  mem=state;if(!syncYok&&typeof esitlePlanla==='function')esitlePlanla();
   try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction(ST,'readwrite');tx.objectStore(ST).put(state,'ilanlar');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});return}catch(e){}
   try{localStorage.setItem(DBN,JSON.stringify(state))}catch(e){}
 }
@@ -1549,10 +1577,10 @@ function detail(id){
     <div class="f full"><label for="dNot">Notlar (emlakçı, pazarlık, saha gözlemi)</label><textarea id="dNot">${esc(r.notlar)}</textarea></div></div></div>
   <div class="sec mute" style="font-size:13.5px">Kaynak: ${esc(r.kaynak)}${r.no?' · İlan no '+esc(r.no):''} · İlk görülme ${trD(r.ilk)} · Son görülme ${trD(r.son)} · Bilgi seviyesi: ${r.seviye==='detay'?'tam':'liste (eksik olabilir)'}${r.ornek?' · örnek veri':''}</div>
   <div class="row"><button class="btn pri" id="dSave">Kaydet</button><button class="btn" id="dEdit">Bilgileri düzenle</button><button class="btn danger" id="dDel">Sil</button></div>`);
-  $('#addPrice').onclick=()=>{const v=+$('#newPrice').value.replace(/\D/g,'');if(!v)return toast('Geçerli bir fiyat gir');r.hist.push({t:today(),fiyat:v});r.fiyat=v;r.son=today();save();render();detail(r.id);toast('Fiyat eklendi')};
-  $('#dSave').onclick=()=>{r.durum=$('#dDurum').value;r.aktif=$('#dAktif').value==='1';r.notlar=$('#dNot').value;save();render();closeSheet();toast('Kaydedildi')};
+  $('#addPrice').onclick=()=>{const v=+$('#newPrice').value.replace(/\D/g,'');if(!v)return toast('Geçerli bir fiyat gir');r.hist.push({t:today(),fiyat:v});r.fiyat=v;r.son=today();r.degisti=nowIso();save();render();detail(r.id);toast('Fiyat eklendi')};
+  $('#dSave').onclick=()=>{r.durum=$('#dDurum').value;r.aktif=$('#dAktif').value==='1';r.notlar=$('#dNot').value;r.degisti=r.kullaniciT=nowIso();save();render();closeSheet();toast('Kaydedildi')};
   $('#dEdit').onclick=()=>form(r);
-  $('#dDel').onclick=()=>askConfirm('Bu ilan silinsin mi?','Sil',()=>{state=state.filter(x=>x.id!==r.id);save();render();toast('Silindi')});
+  $('#dDel').onclick=()=>askConfirm('Bu ilan silinsin mi?','Sil',()=>{sil([r.id]);state=state.filter(x=>x.id!==r.id);save();render();toast('Silindi')});
 }
 function form(r){
   const n=!r;r=r||{id:'el-'+Date.now(),kaynak:'elle',no:'',url:'',baslik:'',il:'Nevşehir',ilce:'',mah:'',m2:'',fiyat:'',hist:[],vasif:'Tarla',tapu:'Bilinmiyor',hisse:'',yol:false,elektrik:false,su:false,ada:'',parsel:'',lat:null,lon:null,kimden:'',ilanT:'',ilk:today(),son:today(),aktif:true,durum:'Yeni',notlar:'',seviye:'detay'};
@@ -1571,7 +1599,7 @@ function form(r){
     for(const k of ['baslik','il','ilce','mah','kimden','vasif','tapu','ada','parsel','kaynak','no','url','ilanT'])r[k]=g(k);
     r.m2=m2;r.lat=g('lat')?+g('lat'):null;r.lon=g('lon')?+g('lon'):null;r.yol=g('yol')==='1';
     if(r.fiyat!==fiyat){r.hist.push({t:today(),fiyat});r.fiyat=fiyat}
-    if(n)state.push(r);save();render();closeSheet();toast(n?'İlan eklendi':'Güncellendi')};
+    r.degisti=nowIso();if(n)state.push(r);save();render();closeSheet();toast(n?'İlan eklendi':'Güncellendi')};
 }
 function filterSheet(){
   const f=ui.f,t={il:[...f.il],ilce:[...f.ilce],vasif:[...f.vasif]};
@@ -1613,11 +1641,11 @@ function merge(list,src){
       if(x.aktif!==false)delete cur.kalkis;
       for(const f of ['url','baslik','vasif','tapu','ada','parsel','lat','lon','kimden','ilanT','mah','il','ilce','cevre','kalkis'])if(x[f]!=null&&x[f]!==''&&!(f==='tapu'&&x[f]==='Bilinmiyor')&&!(f==='vasif'&&x[f]==='Diğer'))cur[f]=x[f];
       for(const f of ['yol','elektrik','su'])if(x[f]===true)cur[f]=true;
-      if(x.seviye==='detay')cur.seviye='detay';cur.ornek=false;cur.son=t;cur.aktif=x.aktif!==false;guncel++;
+      if(x.seviye==='detay')cur.seviye='detay';cur.ornek=false;cur.son=t;cur.degisti=nowIso();cur.aktif=x.aktif!==false;guncel++;
     }else{
       const r={kaynak:'elle',no:'',url:'',baslik:'(başlıksız)',il:'',ilce:'',mah:'',vasif:'Diğer',tapu:'Bilinmiyor',hisse:'',yol:false,elektrik:false,su:false,ada:'',parsel:'',lat:null,lon:null,kimden:'',ilanT:'',aktif:true,durum:'Yeni',notlar:'',seviye:'liste',...x};
       r.id=r.id||(r.kaynak+'-'+(r.no||Date.now()+'-'+yeni));r.m2=+r.m2;r.fiyat=+r.fiyat;r.ilk=r.ilk||t;r.son=t;
-      r.hist=Array.isArray(r.hist)&&r.hist.length?r.hist:[{t,fiyat:r.fiyat}];
+      r.hist=Array.isArray(r.hist)&&r.hist.length?r.hist:[{t,fiyat:r.fiyat}];r.degisti=r.degisti||nowIso();if(silinen[r.id])delete silinen[r.id];
       state.push(r);idx.set(k,r);yeni++;
     }
   }
@@ -1674,7 +1702,102 @@ $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t
 $('#importPaste').onclick=()=>{const v=$('#pasteIn').value.trim();if(!v)return toast('Önce JSON yapıştır');importText(v,'Yapıştırma');$('#pasteIn').value=''};
 $('#loadSample').onclick=()=>{const s=buildSample();const ids=new Set(state.map(r=>r.id));state.push(...s.filter(r=>!ids.has(r.id)));save();render();toast('Örnek veri yüklendi')};
 $('#dropSample').onclick=()=>{const n=state.filter(r=>r.ornek).length;if(!n)return toast('Örnek veri yok');askConfirm(`${n} örnek ilan kaldırılsın mı? Toplayıcıdan gelenler kalır.`,'Kaldır',()=>{state=state.filter(r=>!r.ornek);save();render();toast(`${n} örnek ilan kaldırıldı`)})};
-$('#wipe').onclick=()=>askConfirm('Tüm ilanlar silinsin mi? Önce yedek almanı öneririm.','Hepsini sil',()=>{state=[];save();render();toast('Tümü silindi')});
+$('#wipe').onclick=()=>askConfirm(syncCfg?'Tüm ilanlar silinsin mi? Eşitleme açık: diğer cihazlardan da silinecek.':'Tüm ilanlar silinsin mi? Önce yedek almanı öneririm.','Hepsini sil',()=>{sil(state.filter(r=>!r.ornek).map(r=>r.id));state=[];save();render();toast('Tümü silindi')});
+
+/* ---------- cihazlar arası eşitleme (gizli GitHub deposu) ---------- */
+const nowIso=()=>new Date().toISOString();
+const HESAPLANAN=['ref','firsat','grupN','temsil','kardes','aykiri','pazarlik'];
+const SYNC_DOSYA='veri.json';
+let syncCfg=(()=>{try{return JSON.parse(localStorage.getItem('ar-sync')||'null')}catch(e){return null}})();
+let silinen=(()=>{try{return JSON.parse(localStorage.getItem('ar-silinen')||'{}')}catch(e){return {}}})();
+const syncKaydet=()=>{try{syncCfg?localStorage.setItem('ar-sync',JSON.stringify(syncCfg)):localStorage.removeItem('ar-sync')}catch(e){}};
+const silKaydet=()=>{try{localStorage.setItem('ar-silinen',JSON.stringify(silinen))}catch(e){}};
+function sil(ids){const t=nowIso();for(const id of ids)silinen[id]=t;silKaydet()}
+function b64Yaz(s){const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)}
+function b64Oku(s){const bin=atob(s.replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b)}
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+syncCfg.token,'X-GitHub-Api-Version':'2022-11-28',Accept:'application/vnd.github+json',...(opt.headers||{})}});
+  if(r.status===401)throw new Error('Erişim anahtarı geçersiz ya da süresi dolmuş');
+  if(r.status===403){const t=await r.text();throw new Error(/rate limit/i.test(t)?'GitHub kısa süreli sınır koydu; birkaç dakika sonra tekrar dene':'Anahtarın bu depoya yazma izni yok (Contents: Read and write olmalı)')}
+  return r;
+}
+async function uzakOku(){
+  const r=await gh(`/repos/${syncCfg.repo}/contents/${SYNC_DOSYA}`);
+  if(r.status===404)return {data:null,sha:null};
+  if(!r.ok)throw new Error('GitHub yanıtı: '+r.status);
+  const j=await r.json();let txt;
+  if(j.content&&j.encoding==='base64')txt=b64Oku(j.content);
+  else{const r2=await gh(`/repos/${syncCfg.repo}/contents/${SYNC_DOSYA}`,{headers:{Accept:'application/vnd.github.raw+json'}});txt=await r2.text()}
+  return {data:JSON.parse(txt),sha:j.sha};
+}
+const esitlenecek=()=>state.filter(r=>!r.ornek).map(r=>{const o={...r};for(const k of HESAPLANAN)delete o[k];return o}).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+const kanon=v=>Array.isArray(v)?'['+v.map(kanon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+kanon(v[k])).join(',')+'}':JSON.stringify(v);
+function yerelBirlestir(data){
+  let gelen=0,degisti=false;
+  for(const [id,t] of Object.entries(data.silinen||{}))if(!silinen[id]||silinen[id]<t){silinen[id]=t;degisti=true}
+  silKaydet();
+  const idx=new Map(state.map(r=>[r.id,r]));
+  for(const x of data.ilanlar||[]){
+    const y=idx.get(x.id);
+    if(silinen[x.id]&&silinen[x.id]>=(x.degisti||''))continue;
+    if(!y){state.push(x);idx.set(x.id,x);gelen++;degisti=true;continue}
+    const hm=new Map();for(const p of [...(y.hist||[]),...(x.hist||[])])hm.set((p.t||'')+'|'+p.fiyat,p);
+    const hist=[...hm.values()].sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+    const kul=(y.kullaniciT||'')>=(x.kullaniciT||'')?{notlar:y.notlar,durum:y.durum,kullaniciT:y.kullaniciT}:{notlar:x.notlar,durum:x.durum,kullaniciT:x.kullaniciT};
+    if(kul.kullaniciT!==y.kullaniciT)degisti=true;
+    if((x.degisti||'')>(y.degisti||'')){Object.assign(y,x);degisti=true}
+    Object.assign(y,kul);
+    if(hist.length!==(y.hist||[]).length){y.hist=hist;y.fiyat=hist[hist.length-1].fiyat;degisti=true}
+  }
+  const once=state.length;state=state.filter(r=>!(silinen[r.id]&&silinen[r.id]>=(r.degisti||'')));
+  if(state.length!==once)degisti=true;
+  return {gelen,degisti};
+}
+let esitleniyor=false,tekrarEsitle=false,esitleZ=null;
+function syncDurum(msg,hata){const el=$('#syncDurum');if(el){el.textContent=msg;el.style.color=hata?'var(--bad)':''}}
+async function esitle(elle){
+  if(!syncCfg||!GH)return;
+  if(esitleniyor){tekrarEsitle=true;return}
+  esitleniyor=true;syncDurum('Eşitleniyor…');
+  try{
+    for(let deneme=0;deneme<2;deneme++){
+      const {data,sha}=await uzakOku();
+      const sonuc=data?yerelBirlestir(data):{gelen:0,degisti:false};
+      const ilanlar=esitlenecek(),paket={uygulama:'Arsa Radarı',surum:2,ilanlar,silinen};
+      const ayni=data&&kanon({i:data.ilanlar||[],s:data.silinen||{}})===kanon({i:ilanlar,s:silinen});
+      if(sonuc.degisti){await save(true);render()}
+      if(!ayni){
+        const r=await gh(`/repos/${syncCfg.repo}/contents/${SYNC_DOSYA}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:`Eşitleme: ${ilanlar.length} ilan`,content:b64Yaz(JSON.stringify({...paket,guncel:nowIso()})),...(sha?{sha}:{})})});
+        if(r.status===409||r.status===422){if(deneme===0)continue;throw new Error('Diğer cihazla aynı anda yazıldı; tekrar dene')}
+        if(!r.ok)throw new Error('GitHub yazma hatası: '+r.status);
+      }
+      syncCfg.son=nowIso();syncKaydet();
+      syncDurum(`✓ Eşitlendi · ${new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} · ${ilanlar.length} ilan`);
+      if(sonuc.gelen)toast(`Diğer cihazdan ${sonuc.gelen} ilan geldi`);else if(elle)toast('Eşitlendi');
+      break;
+    }
+  }catch(e){syncDurum('Eşitleme hatası: '+e.message,true);if(elle)toast('Eşitleme hatası: '+e.message)}
+  finally{esitleniyor=false;if(tekrarEsitle){tekrarEsitle=false;setTimeout(()=>esitle(false),1000)}}
+}
+function esitlePlanla(){if(!syncCfg||!GH)return;clearTimeout(esitleZ);esitleZ=setTimeout(()=>esitle(false),8000)}
+async function syncBaglan(){
+  const repo=$('#syncRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$|\/$/g,''),token=$('#syncToken').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return toast('Depo adı “kullanıcı/depo” biçiminde olmalı');
+  if(!token)return toast('Erişim anahtarını yapıştır');
+  syncCfg={repo,token};syncDurum('Bağlanılıyor…');
+  try{
+    const r=await gh(`/repos/${repo}`);
+    if(r.status===404)throw new Error('Depo bulunamadı ya da anahtarın bu depoya erişimi yok');
+    const j=await r.json();
+    if(!j.private)throw new Error('Bu depo herkese açık. Verinin herkese görünmemesi için depoyu gizli (private) yap ya da gizli bir depo seç');
+    syncKaydet();syncUI();await esitle(true);
+  }catch(e){syncCfg=null;syncKaydet();syncUI();syncDurum('Bağlanamadı: '+e.message,true)}
+}
+function syncUI(){
+  const on=!!syncCfg;$('#syncForm').hidden=on;$('#syncOn').hidden=!on;
+  if(on)$('#syncRepoAd').textContent=syncCfg.repo;
+  if(!on)syncDurum('Kapalı. Her cihazın verisi ayrı tutuluyor.');
+}
 
 /* ---------- arama takibi (toplayıcı panel sayfasında çalışır) ---------- */
 let takipSuruyor=false;
@@ -1691,6 +1814,9 @@ document.addEventListener('arsa-radar-durum',e=>{
     openSheet(`<div class="sh-head"><h2>Aramalar güncellendi</h2><button class="x" data-close aria-label="Kapat">×</button></div><ul class="steps">${rows.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="mute" style="font-size:13.5px">Yeni ilanlar “Yeni” etiketiyle, aramadan çıkanlar “Aramadan çıktı” etiketiyle gösterilir. Sıralamada “Yeni”yi seçebilirsin.</p><div class="row"><button class="btn pri" data-close>Tamam</button></div>`);return}
   const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,60000);
 });
+$('#syncBagla').onclick=syncBaglan;$('#syncSimdi').onclick=()=>esitle(true);
+$('#syncKes').onclick=()=>askConfirm('Eşitleme kapatılsın mı? Bu cihazdaki veri kalır; anahtar bu cihazdan silinir.','Kapat',()=>{syncCfg=null;syncKaydet();syncUI();toast('Eşitleme kapatıldı')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncCfg&&hazir)esitle(false)});
 /* ---------- renk düzeni ---------- */
 const THEMES=[['auto','Otomatik','<circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'],['light','Açık','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],['dark','Koyu','<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>']];
 let tema=(()=>{try{return localStorage.getItem('ar-tema')||'auto'}catch(e){return 'auto'}})();
@@ -1708,7 +1834,7 @@ $('#themeBtn').onclick=()=>{tema=THEMES[(THEMES.findIndex(x=>x[0]===tema)+1)%3][
 temaUygula();
 (async()=>{const v=await load();state=Array.isArray(v)?v:(GH?[]:buildSample());if(!Array.isArray(v))save();render();
   hazir=true;document.documentElement.dataset.arReady='1';while(kuyruk.length)gelen(kuyruk.shift());
-  if(GH){$('#mapLimit').hidden=true}
+  if(GH){$('#mapLimit').hidden=true;syncUI();if(syncCfg){syncDurum('Eşitleniyor…');esitle(false)}}
   setTimeout(()=>{const n=document.documentElement.dataset.arTakip;if(document.documentElement.dataset.arToplayici){const b=$('#takipBtn');b.hidden=false;b.querySelector('span').textContent=`Takip edilen aramaları güncelle (${n||0})`}},1600);
   setTimeout(()=>{const v=document.documentElement.dataset.arToplayici;const el=$('#tpDurum');if(el)el.innerHTML=v?`<b style="color:var(--good)">✓ Toplayıcı bağlı (${esc(v)})</b>: bu panel Firefox\'ta açıkken yeni ilanlar kendiliğinden aktarılır.`:GH?'Toplayıcı bu tarayıcıda görünmüyor. Paneli Tampermonkey kurulu Firefox\'ta açarsan aktarım kendiliğinden olur; diğer tarayıcılarda aşağıdaki kutuyu kullan.':''},1500);
 })();
