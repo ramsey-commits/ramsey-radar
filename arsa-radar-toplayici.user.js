@@ -1,0 +1,607 @@
+// ==UserScript==
+// @name         Arsa Radarı Toplayıcı
+// @namespace    arsa-radar
+// @version      0.4.3
+// @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
+// @match        https://www.emlakjet.com/*
+// @match        https://www.hepsiemlak.com/*
+// @match        https://www.sahibinden.com/*
+// @match        https://m.sahibinden.com/*
+// @match        https://ramsey-commits.github.io/ramsey-radar/*
+// @updateURL    https://ramsey-commits.github.io/ramsey-radar/arsa-radar-toplayici.user.js
+// @downloadURL  https://ramsey-commits.github.io/ramsey-radar/arsa-radar-toplayici.user.js
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_setClipboard
+// @grant        GM_xmlhttpRequest
+// @connect      nominatim.openstreetmap.org
+// @connect      overpass-api.de
+// @connect      api.opentopodata.org
+// @connect      photon.komoot.io
+// @connect      overpass.kumi.systems
+// @connect      overpass.private.coffee
+// @connect      maps.mail.ru
+// @connect      overpass.osm.ch
+// @connect      api.open-meteo.com
+// @run-at       document-idle
+// ==/UserScript==
+
+(function () {
+  'use strict';
+  const SURUM = '0.4.3';
+  const KEY = 'ilanlar', META = 'meta';
+
+  /* ---------- depolama ---------- */
+  const db = () => GM_getValue(KEY, {});
+  const meta = () => GM_getValue(META, { sonAktarim: null });
+  const saveDb = (d) => GM_setValue(KEY, d);
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const now = () => new Date().toISOString();
+  const PANEL_URL = 'https://ramsey-commits.github.io/ramsey-radar/';
+
+  /* ---------- panel sayfası: bekleyen ilanları kendiliğinden aktar ---------- */
+  if (/\.github\.io$/.test(location.hostname)) {
+    const kok = document.documentElement;
+    kok.dataset.arToplayici = SURUM;
+    const gonder = () => {
+      const son = GM_getValue(META, { sonAktarim: null }).sonAktarim;
+      const list = Object.values(GM_getValue(KEY, {})).filter((r) => !son || (r.guncel || '') > son);
+      if (!list.length) return;
+      const once = kok.dataset.arAlindi || '';
+      const paket = JSON.stringify({ uygulama: 'Arsa Radarı Toplayıcı', surum: SURUM, ilanlar: list.map(({ guncel, ...r }) => r) });
+      document.dispatchEvent(new CustomEvent('arsa-radar-ice-aktar', { detail: paket }));
+      setTimeout(() => { if ((kok.dataset.arAlindi || '') !== once) GM_setValue(META, { ...GM_getValue(META, {}), sonAktarim: now() }); }, 1500);
+    };
+    let n = 0;
+    const t = setInterval(() => { if (kok.dataset.arReady === '1') { clearInterval(t); gonder(); } else if (++n > 80) clearInterval(t); }, 250);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && kok.dataset.arReady === '1') gonder(); });
+    return;
+  }
+
+  /* ---------- metin çözümleyiciler ---------- */
+  const T = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const sayi = (s) => { if (!s) return null; const m = String(s).replace(/\s/g, '').match(/[\d.]+(,\d+)?/); if (!m) return null; return parseFloat(m[0].replace(/\./g, '').replace(',', '.')); };
+  const AYLAR = { ocak: 1, şubat: 2, mart: 3, nisan: 4, mayıs: 5, haziran: 6, temmuz: 7, ağustos: 8, eylül: 9, ekim: 10, kasım: 11, aralık: 12 };
+  function tarih(s) {
+    if (!s) return '';
+    s = s.toLocaleLowerCase('tr');
+    let m = s.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    m = s.match(/(\d{1,2})\s+([a-zçğıöşü]+)\s+(\d{4})/);
+    if (m && AYLAR[m[2]]) return `${m[3]}-${String(AYLAR[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    return '';
+  }
+  const HARF = 'a-zçğıöşüâîû';
+  const W = (kok, ek) => new RegExp(`(^|[^${HARF}])${kok}(${ek || ''})?(?![${HARF}])`);
+  const R_BAG = W('bağ', 'ı|ları|lar|da|ında|evi|evli'), R_BAHCE = W('bahçe', 'si|ler|leri|de|sinde'), R_TARLA = W('tarla', 'sı|lar|ları|da|sında'),
+    R_ARAZI = W('arazi', 'si|ler|leri'), R_ARSA = W('arsa', 'sı|lar|ları|da|sı');
+  function vasifBul(...metinler) {
+    const s = metinler.filter(Boolean).join(' ').toLocaleLowerCase('tr');
+    if (/turizm|turistik/.test(s)) return 'Turizm imarlı';
+    if (/konut|villa|imarlı|imarli|ticari/.test(s) && !R_TARLA.test(s) && !R_BAG.test(s)) return 'Konut imarlı';
+    if (R_BAG.test(s) || /üzüm/.test(s)) return 'Bağ';
+    if (R_BAHCE.test(s) || /zeytin|ceviz|meyve/.test(s)) return 'Bahçe';
+    if (R_TARLA.test(s) || R_ARAZI.test(s) || /tarım/.test(s)) return 'Tarla';
+    if (R_ARSA.test(s)) return 'Arsa';
+    return 'Diğer';
+  }
+  /** Metinden alan: "19.066m²", "2877 m2", "37 dönüm", "4,5 dönüm" */
+  function alanBul(s) {
+    s = (s || '').toLocaleLowerCase('tr');
+    let m = s.match(/([\d.,]+)\s*(m²|m2|metrekare|mt2)/);
+    if (m) { const v = sayi(m[1]); if (v > 20) return v; }
+    m = s.match(/([\d.,]+)\s*dönüm/);
+    if (m) { const v = parseFloat(m[1].replace(/\./g, '').replace(',', '.')); if (v > 0 && v < 100000) return Math.round(v * 1000); }
+    return null;
+  }
+  function tapuBul(deger, aciklama) {
+    const s = ((deger || '') + ' ' + (aciklama || '')).toLocaleLowerCase('tr');
+    if (/hisseli|hisse(si)?\s|payl[ıi]/.test(s) && !/müstakil|tek tapu/.test((deger || '').toLocaleLowerCase('tr'))) return 'Hisseli';
+    if (/müstakil|tek tapu/.test(s)) return 'Müstakil';
+    return 'Bilinmiyor';
+  }
+  function bayraklar(aciklama) {
+    const s = (aciklama || '').toLocaleLowerCase('tr');
+    return {
+      yol: /yolu aç|yola cephe|yol cephe|asfalt|kadastro yolu|yol kenar/.test(s),
+      elektrik: /elektri/.test(s),
+      su: /kuyu|sulu|şebeke suyu|su mevcut|suyu var/.test(s),
+    };
+  }
+  /** Sayfadaki "etiket → değer" çiftleri: dt/dd, role=term/definition, li>strong+span, tr>th+td */
+  function etiketler(root = document) {
+    const out = {};
+    const put = (k, v) => { k = T(k).replace(/:$/, ''); v = T(v); if (k && v && k.length < 40 && !(k in out)) out[k] = v; };
+    root.querySelectorAll('dt,[role=term]').forEach((t) => {
+      let d = t.nextElementSibling;
+      if (!d || !(d.matches('dd,[role=definition]'))) d = t.parentElement && t.parentElement.querySelector('dd,[role=definition]');
+      if (d) put(t, d);
+    });
+    root.querySelectorAll('li').forEach((li) => {
+      const k = li.querySelector('strong,b,.label,[class*=label],[class*=key]');
+      const v = li.querySelector('span,[class*=value]');
+      if (k && v && k !== v && !k.contains(v)) put(k, v);
+    });
+    root.querySelectorAll('tr').forEach((tr) => { const c = tr.querySelectorAll('th,td'); if (c.length === 2) put(c[0], c[1]); });
+    return out;
+  }
+  const norm = (k) => String(k).toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü²]/g, '');
+  const al = (e, ...anahtarlar) => { for (const k of anahtarlar) for (const kk in e) if (norm(kk) === norm(k)) return e[kk]; return ''; };
+  function koordinat() {
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try { const j = JSON.parse(s.textContent); const g = (Array.isArray(j) ? j : [j]).map((x) => x.geo || (x.mainEntity && x.mainEntity.geo)).find(Boolean); if (g && g.latitude) return [+g.latitude, +g.longitude]; } catch (e) {}
+    }
+    const html = document.documentElement.innerHTML.slice(0, 3e6);
+    const m = html.match(/"lat(?:itude)?"\s*:\s*"?(3[5-9]\.\d{3,}|4[0-2]\.\d{3,})"?\s*,\s*"lo?ng?(?:itude)?"\s*:\s*"?(2[5-9]\.\d{3,}|3\d\.\d{3,}|4[0-5]\.\d{3,})/);
+    if (m) return [+m[1], +m[2]];
+    const d = document.querySelector('[data-lat][data-lon],[data-lat][data-lng],[data-latitude]');
+    if (d) return [+(d.dataset.lat || d.dataset.latitude), +(d.dataset.lon || d.dataset.lng || d.dataset.longitude)];
+    return [null, null];
+  }
+
+  /* ---------- site ayrıştırıcıları ---------- */
+  const SITE = /emlakjet/.test(location.host) ? 'emlakjet' : /hepsiemlak/.test(location.host) ? 'hepsiemlak' : 'sahibinden';
+
+  function kayit(o) {
+    return Object.assign({ kaynak: SITE, no: '', url: '', baslik: '', il: '', ilce: '', mah: '', m2: null, fiyat: null, vasif: 'Diğer', tapu: 'Bilinmiyor',
+      ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste' }, o);
+  }
+
+  const P = {
+    emlakjet: {
+      detayMi: () => /\/ilan\/.+-\d+\/?$/.test(location.pathname),
+      kaldirildi: () => /yayından kaldırıldı/i.test(T(document.querySelector('main'))),
+      detay() {
+        const no = (location.pathname.match(/-(\d+)\/?$/) || [])[1];
+        const e = etiketler();
+        const h1 = T(document.querySelector('h1'));
+        const tm = document.title.match(/([\d.]+)\s*TL\s*#(\d+)/);
+        let fiyat = tm ? sayi(tm[1]) : null;
+        if (!fiyat) { const p = [...document.querySelectorAll('main *')].find((x) => x.children.length === 0 && /^[\d.]+\s*₺$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
+        const harita = [...document.querySelectorAll('button,a')].find((b) => /Haritada Gör/i.test(T(b)));
+        let konum = harita ? T(harita).replace(/Haritada Gör/i, '').trim().split(/\s*,\s*/) : [];
+        if (konum.length < 2) { const bc = [...document.querySelectorAll('nav li')].map(T); konum = []; const s = bc.find((x) => /Satılık/.test(x) && x.split(' ').length > 3); if (s) konum = s.replace(/Satılık.*$/, '').trim().split(' ').reverse(); }
+        const [mah, ilce, il] = konum.length >= 3 ? konum : ['', konum[0] || '', konum[1] || ''];
+        const aciklama = T(document.querySelector('[aria-label="İlan Açıklaması"],section[class*=desc]')) || '';
+        const [lat, lon] = koordinat();
+        const sahibi = document.querySelector('a[href*="/emlak-ofisleri/"]') ? 'Emlakçı' : /sahibinden/i.test(h1) ? 'Sahibinden' : '';
+        return kayit({ no: no || al(e, 'İlan Numarası'), url: location.origin + location.pathname, baslik: h1, il, ilce, mah: (mah || '').replace(/\s+(Köyü|Mahallesi)$/i, ''),
+          m2: sayi(al(e, 'Metrekare', 'Brüt Metrekare', 'Net Metrekare')), fiyat,
+          vasif: vasifBul(al(e, 'İmar Durumu'), al(e, 'Kategori')), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
+          ada: al(e, 'Ada'), parsel: al(e, 'Parsel'), lat, lon, kimden: sahibi, ilanT: tarih(al(e, 'İlan Güncelleme Tarihi', 'İlan Tarihi')),
+          ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+      },
+      kartlar() {
+        const vasif = vasifBul(location.pathname.replace(/-/g, ' '));
+        return [...document.querySelectorAll('article')].map((a) => {
+          const link = a.querySelector('a[href*="/ilan/"]'); if (!link) return null;
+          const href = new URL(link.getAttribute('href'), location.origin).href;
+          const no = (href.match(/-(\d+)\/?$/) || [])[1]; if (!no) return null;
+          const ps = [...a.querySelectorAll('p')].map(T);
+          const loc = ps.find((x) => /^[^\d,]+,\s*[^\d,]+$/.test(x)) || '';
+          const m2p = ps.find((x) => /m²/.test(x)) || T(a).match(/[\d.]+\s*m²/)?.[0] || '';
+          const pr = [...a.querySelectorAll('*')].find((x) => x.children.length === 0 && /^[\d.]+\s*₺$/.test(T(x)));
+          const [il, ilce] = loc.split(/\s*,\s*/);
+          const baslik = T(a.querySelector('h2,h3')) || T(link);
+          return { el: a, r: kayit({ no, url: href, baslik, il: il || '', ilce: ilce || '', m2: sayi(m2p.split('m²')[0]), fiyat: pr ? sayi(T(pr)) : null,
+            vasif: vasif !== 'Diğer' ? vasif : vasifBul(baslik), tapu: tapuBul('', baslik), kimden: /sahibinden/i.test(baslik) ? 'Sahibinden' : '', ...bayraklar(baslik) }) };
+        }).filter((x) => x && x.r.fiyat && x.r.m2);
+      },
+    },
+
+    /* Hepsiemlak: sayfadaki schema.org verisi (RealEstateListing) + etiketler */
+    hepsiemlak: {
+      detayMi: () => /\/\d+-\d+\/?$/.test(location.pathname),
+      kaldirildi: () => /yayında değil|yayından kaldırıl|ilan bulunamadı/i.test(T(document.querySelector('main') || document.body).slice(0, 4000)),
+      detay() {
+        const no = (location.pathname.match(/\/(\d+-\d+)\/?$/) || [])[1];
+        const ld = heLD().find((x) => (x.url || x['@id'] || '').includes(no));
+        const g = genelDetay(no);
+        if (!ld) return g;
+        const b = heKayit(ld);
+        return kayit({ ...g, ...Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== '' && v != null && !(k === 'vasif' && v === 'Diğer') && !(k === 'tapu' && v === 'Bilinmiyor') && typeof v !== 'boolean')),
+          ada: g.ada, parsel: g.parsel, ilanT: g.ilanT, lat: g.lat, lon: g.lon, tapu: g.tapu !== 'Bilinmiyor' ? g.tapu : b.tapu, seviye: 'detay' });
+      },
+      kartlar() {
+        const ld = heLD();
+        if (ld.length) return ld.map((x) => {
+          const r = heKayit(x); if (!r.no) return null;
+          const a = document.querySelector(`a[href*="${r.no}"]`);
+          return { el: a ? (a.closest('li,article,[class*=listing-item],[class*=list-view]') || a.parentElement) : null, r };
+        }).filter(Boolean);
+        return genelKartlar(/\/\d+-\d+\/?$/);
+      },
+    },
+    /* Sahibinden: mobil/masaüstü liste satırları; detayda sayfa izleme verisi + etiketler */
+    sahibinden: {
+      detayMi: () => /\/ilan\/.+\/detay/.test(location.pathname),
+      kaldirildi: () => /yayında değildir|yayından kaldırılmış|ilan bulunamadı/i.test(T(document.body).slice(0, 4000)),
+      detay() {
+        const no = (location.pathname.match(/-(\d+)\/detay/) || [])[1];
+        const ptd = sbTrack();
+        const g = genelDetay(no, ptd ? ptd.vars : {});
+        if (ptd && ptd.locations) { const L = ptd.locations.filter((x) => x && x !== 'Türkiye'); g.il = L[0] || g.il; g.ilce = L[1] || g.ilce; g.mah = (L[3] || L[2] || g.mah || '').replace(/\s+(Köyü|Mah\.?|Mahallesi)$/i, ''); }
+        if (!g.m2) g.m2 = alanBul(g.baslik);
+        if (g.vasif === 'Diğer') g.vasif = vasifBul(g.baslik) !== 'Diğer' ? vasifBul(g.baslik) : 'Arsa';
+        return g;
+      },
+      kartlar() {
+        return [...document.querySelectorAll('li.search-result-item[data-id], tr.searchResultsItem[data-id]')].map((li) => {
+          const no = li.dataset.id, a = li.querySelector('a[href*="/ilan/"]'); if (!no || !a) return null;
+          const baslik = T(li.querySelector('.item-title,.classifiedTitle')) || a.getAttribute('title') || '';
+          const fiyat = sayi(T(li.querySelector('.item-price,.searchResultsPriceValue,[class*=price]')));
+          const loc = T(li.querySelector('.item-location,.searchResultsLocationValue,[class*=location]'));
+          const attr = li.querySelector('.searchResultsAttributeValue');
+          const m2 = (attr && sayi(T(attr)) > 20 ? sayi(T(attr)) : null) || alanBul(baslik);
+          const parts = loc.split(/\s*,\s*/);
+          const il = parts.length > 1 ? parts[0] : '', ilce = parts.length > 1 ? parts[1] : (loc.split(' ')[0] || '');
+          const v = vasifBul(baslik);
+          return { el: li, r: kayit({ no, url: new URL(a.getAttribute('href'), location.origin).href, baslik, il, ilce, m2, fiyat,
+            vasif: v !== 'Diğer' ? v : 'Arsa', tapu: tapuBul('', baslik), ...bayraklar(baslik) }) };
+        }).filter((x) => x && x.r.fiyat);
+      },
+    },
+  };
+
+  const HE_TIP = { tarla: 'Tarla', bag: 'Bağ', bahce: 'Bahçe', zeytinlik: 'Bahçe', 'imarli-konut': 'Konut imarlı', konutticaret: 'Konut imarlı', villa: 'Konut imarlı',
+    'turistik-arsa': 'Turizm imarlı', turizm: 'Turizm imarlı', ticari: 'Diğer', sanayi: 'Diğer', 'depo-antrepo': 'Diğer' };
+  function heLD() {
+    const out = [];
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      let j; try { j = JSON.parse(s.textContent); } catch (e) { continue; }
+      for (const g of (j['@graph'] || (Array.isArray(j) ? j : [j]))) {
+        if (g['@type'] === 'ItemList') (g.itemListElement || []).forEach((it) => it.item && out.push(it.item));
+        else if (g['@type'] === 'RealEstateListing' || (Array.isArray(g['@type']) && g['@type'].includes('RealEstateListing'))) out.push(g);
+      }
+    }
+    return out;
+  }
+  function heKayit(x) {
+    const url = x.url || x['@id'] || ''; let path = ''; try { path = new URL(url, location.origin).pathname; } catch (e) {}
+    const no = (path.match(/\/(\d+-\d+)\/?$/) || [])[1] || '';
+    const seg = path.split('/')[2] || '';
+    const addr = (x.about && x.about.address && x.about.address.streetAddress) || '';
+    const [mahP, rest] = addr.split(/,\s*/); const [ilce, il] = (rest || '').split('/');
+    const area = ((x.about && x.about.additionalProperty) || []).find((p) => /alan|m²|metrekare/i.test(p.name || ''));
+    const seller = x.offers && x.offers.seller && x.offers.seller.name;
+    const ad = x.name || '';
+    return kayit({ no, url: url.startsWith('http') ? url : location.origin + path, baslik: ad, il: (il || '').trim(), ilce: (ilce || '').trim(), mah: (mahP || '').trim(),
+      m2: area ? +area.value : alanBul(ad), fiyat: x.offers ? +x.offers.price : null, vasif: HE_TIP[seg] || vasifBul(seg.replace(/-/g, ' '), ad),
+      tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', ...bayraklar(ad) });
+  }
+  function sbTrack() {
+    const s = document.getElementById('gaPageViewTrackingData'); if (!s) return null;
+    const m = s.textContent.match(/pageTrackData\s*=\s*(\{[\s\S]*\})\s*;/); if (!m) return null;
+    try { const j = JSON.parse(m[1]); const vars = {}; (j.customVars || []).forEach((v) => { if (v && v.name && v.value != null && v.value !== '') vars[v.name] = String(v.value); });
+      return { vars, locations: j.locations || [], categories: j.categories || [], classified: j.classified || j.gaParisClassified || null }; } catch (e) { return null; }
+  }
+
+  function genelDetay(no, ek) {
+    const e = Object.assign({}, ek || {}, etiketler());
+    const h1 = T(document.querySelector('h1'));
+    let fiyat = sayi(al(e, 'Fiyat'));
+    if (!fiyat) { const p = [...document.querySelectorAll('h3,h2,span,div,p')].find((x) => x.children.length === 0 && /^[\d.]+\s*(TL|₺)$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
+    const bc = [...document.querySelectorAll('nav li, .breadcrumb li, [class*=breadcrumb] a, h2 a')].map(T).filter((x) => x && !/satılık|anasayfa|emlak|arsa|tarla/i.test(x));
+    const aciklama = T(document.querySelector('#classifiedDescription,[class*=description],[class*=Description]')) || '';
+    const [lat, lon] = koordinat();
+    return kayit({ no: no || al(e, 'İlan No', 'İlan no', 'İlan Numarası'), url: location.origin + location.pathname, baslik: h1,
+      il: bc[0] || '', ilce: bc[1] || '', mah: (bc[2] || '').replace(/\s+(Köyü|Mah\.?|Mahallesi)$/i, ''),
+      m2: sayi(al(e, 'm²', 'm2', 'Metrekare', 'Brüt / Net M2', 'Brüt m²', 'Net m²', 'Net Alan', 'Alan')) || alanBul(h1), fiyat,
+      vasif: vasifBul(al(e, 'İmar Durumu', 'Emlak Tipi', 'Kategori'), h1), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
+      ada: al(e, 'Ada No', 'Ada'), parsel: al(e, 'Parsel No', 'Parsel'), lat, lon, kimden: al(e, 'Kimden'), ilanT: tarih(al(e, 'İlan Tarihi', 'İlan Güncelleme Tarihi', 'Son Güncelleme Tarihi')),
+      ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+  }
+  function genelKartlar(rx) {
+    const seen = new Set();
+    return [...document.querySelectorAll('a[href]')].filter((a) => rx.test(a.getAttribute('href') || '')).map((a) => {
+      const href = new URL(a.getAttribute('href'), location.origin).href;
+      if (seen.has(href)) return null; seen.add(href);
+      let box = a; for (let i = 0; i < 6 && box.parentElement && !/[\d.]+\s*(TL|₺)/.test(T(box)); i++) box = box.parentElement;
+      const txt = T(box);
+      const fiyat = sayi((txt.match(/([\d.]{4,})\s*(TL|₺)/) || [])[1]);
+      const m2 = sayi((txt.match(/([\d.]+)\s*m²/i) || [])[1]);
+      const no = (href.match(/(\d+-\d+)\/?$/) || href.match(/-(\d+)\/detay/) || [])[1];
+      return no && fiyat && m2 ? { el: box, r: kayit({ no, url: href, baslik: T(a) || txt.slice(0, 80), m2, fiyat, vasif: vasifBul(T(a)), tapu: tapuBul('', T(a)) }) } : null;
+    }).filter(Boolean);
+  }
+
+  /* ---------- birleştirme ---------- */
+  function upsert(list) {
+    const d = db(); let yeni = 0, degisen = 0, dusen = 0;
+    for (const r of list) {
+      if (!r.no || !(r.fiyat > 0) || !(r.m2 > 0)) continue;
+      const k = r.kaynak + ':' + r.no, cur = d[k], t = today();
+      if (!cur) { d[k] = { ...r, id: r.kaynak + '-' + r.no, hist: [{ t, fiyat: r.fiyat }], ilk: t, son: t, guncel: now() }; yeni++; continue; }
+      const last = cur.hist[cur.hist.length - 1];
+      if (last.fiyat !== r.fiyat) { if (r.fiyat < last.fiyat) dusen++; cur.hist.push({ t, fiyat: r.fiyat }); cur.fiyat = r.fiyat; cur.guncel = now(); degisen++; }
+      for (const f of Object.keys(r)) {
+        const v = r[f];
+        if (v === '' || v == null || f === 'hist') continue;
+        if ((f === 'vasif' && v === 'Diğer') || (f === 'tapu' && v === 'Bilinmiyor') || (f === 'seviye' && cur.seviye === 'detay')) continue;
+        if (typeof v === 'boolean' && !v && cur[f]) continue;
+        if (cur[f] !== v) { cur[f] = v; if (r.seviye === 'detay') cur.guncel = now(); }
+      }
+      cur.son = t; cur.aktif = true;
+    }
+    saveDb(d); return { yeni, degisen, dusen };
+  }
+  function pasifYap(no) { const d = db(), k = SITE + ':' + no; if (d[k] && d[k].aktif) { d[k].aktif = false; d[k].guncel = now(); saveDb(d); return true; } return false; }
+
+  /* ---------- çevre: konum, mesafeler, rakım (OpenStreetMap + SRTM) ---------- */
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.osm.ch/api/interpreter'];
+  let iyiOverpass = GM_getValue('iyiOverpass', null);
+  let sonHata = '';
+  const YARICAP = { deniz: 60000, gol: 20000, irmak: 15000, dere: 3000, anaYol: 20000, yol: 8000, koy: 15000, kasaba: 40000, market: 10000, hastane: 40000, elektrik: 3000 };
+  const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+  function istek(o) {
+    return new Promise((res, rej) => GM_xmlhttpRequest({ method: o.method || 'GET', url: o.url, data: o.data, headers: o.headers || {}, timeout: o.timeout || 60000,
+      onload: (x) => (x.status >= 200 && x.status < 300 ? res(x.responseText) : rej(new Error(`${new URL(o.url).host}: HTTP ${x.status}`))),
+      onerror: (x) => rej(new Error(`${new URL(o.url).host}: bağlantı kurulamadı${x && x.error ? ' (' + x.error + ')' : ''}`)), ontimeout: () => rej(new Error(`${new URL(o.url).host}: zaman aşımı`)) }));
+  }
+  async function istekTekrar(o, deneme = 1) {
+    for (let i = 0; ; i++) { try { return await istek(o); } catch (e) { if (i >= deneme) throw e; await bekle(/429|504/.test(e.message) ? 15000 : 4000); } }
+  }
+  const onbellek = () => GM_getValue('cevreOnbellek', {});
+  function geokodAnahtar(r) { return [r.mah, r.ilce, r.il].map((x) => (x || '').toLocaleLowerCase('tr').replace(/\(.*?\)/g, '').trim()).join('|'); }
+  async function geokod(r) {
+    const ob = onbellek(), k = 'g:' + geokodAnahtar(r);
+    if (ob[k]) return ob[k];
+    const temiz = (s) => (s || '').replace(/\(.*?\)/g, '').replace(/\s+(Köyü|Mahallesi|Mah\.?)$/i, '').trim();
+    const denemeler = [temiz(r.mah) && `${temiz(r.mah)}, ${r.ilce}, ${r.il}`, r.ilce && `${r.ilce}, ${r.il}`].filter(Boolean);
+    for (const q of denemeler) {
+      await bekle(1200);
+      let j = null;
+      try { j = JSON.parse(await istekTekrar({ url: 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&accept-language=tr&q=' + encodeURIComponent(q) }))[0]; }
+      catch (e) { sonHata = e.message;
+        const t2 = await istekTekrar({ url: 'https://photon.komoot.io/api/?limit=1&lat=39&lon=35&q=' + encodeURIComponent(q + ', Türkiye') });
+        const f = (JSON.parse(t2).features || []).find((x) => x.properties && x.properties.countrycode === 'TR');
+        if (f) j = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; }
+      if (j) { const v = { lat: +j.lat, lon: +j.lon, kesinlik: q.startsWith(temiz(r.mah) || '\u0000') ? 'köy' : 'ilçe' }; const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2); return v; }
+    }
+    return null;
+  }
+  /* metre cinsinden mesafe: noktadan doğru parçasına (yerel düzlem yaklaşımı) */
+  function mesafeNoktaParca(p, a, b) {
+    const R = 6371000, k = Math.cos((p.lat * Math.PI) / 180);
+    const X = (q) => ((q.lon - p.lon) * Math.PI / 180) * R * k, Y = (q) => ((q.lat - p.lat) * Math.PI / 180) * R;
+    const ax = X(a), ay = Y(a), bx = X(b), by = Y(b), dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    let t = L ? -(ax * dx + ay * dy) / L : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(ax + t * dx, ay + t * dy);
+  }
+  function enYakin(p, geo) {
+    if (!geo || !geo.length) return Infinity;
+    if (geo.length === 1) return mesafeNoktaParca(p, geo[0], geo[0]);
+    let m = Infinity; for (let i = 1; i < geo.length; i++) m = Math.min(m, mesafeNoktaParca(p, geo[i - 1], geo[i])); return m;
+  }
+  function sinif(t) {
+    if (t.natural === 'coastline') return 'deniz';
+    if (t.natural === 'water') return 'gol';
+    if (t.waterway === 'river') return 'irmak';
+    if (t.waterway) return 'dere';
+    if (/^(motorway|trunk|primary)$/.test(t.highway || '')) return 'anaYol';
+    if (/^(secondary|tertiary)$/.test(t.highway || '')) return 'yol';
+    if (/^(town|city)$/.test(t.place || '')) return 'kasaba';
+    if (t.place) return 'koy';
+    if (t.shop) return 'market';
+    if (t.amenity === 'hospital') return 'hastane';
+    if (t.power === 'line') return 'elektrik';
+    return null;
+  }
+  async function mesafeler(p) {
+    const ob = onbellek(), k = `m:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+    if (ob[k]) return ob[k];
+    const A = (r) => `(around:${r},${p.lat},${p.lon})`, Y = YARICAP;
+    const q = `[out:json][timeout:60];(way["natural"="coastline"]${A(Y.deniz)};way["natural"="water"]["water"~"lake|reservoir|lagoon"]${A(Y.gol)};relation["natural"="water"]["water"~"lake|reservoir"]${A(Y.gol)};way["waterway"="river"]${A(Y.irmak)};way["waterway"~"^(stream|canal)$"]${A(Y.dere)};way["highway"~"^(motorway|trunk|primary)$"]${A(Y.anaYol)};way["highway"~"^(secondary|tertiary)$"]${A(Y.yol)};node["place"~"^(village|hamlet|suburb|neighbourhood)$"]${A(Y.koy)};node["place"~"^(town|city)$"]${A(Y.kasaba)};node["shop"~"^(supermarket|convenience)$"]${A(Y.market)};nwr["amenity"="hospital"]${A(Y.hastane)};way["power"="line"]${A(Y.elektrik)};);out geom qt;`;
+    await bekle(1500);
+    let t = null;
+    const sira = iyiOverpass ? [iyiOverpass, ...OVERPASS.filter((u) => u !== iyiOverpass)] : OVERPASS;
+    dis: for (const u of sira) {
+      for (const yol of ['POST', 'GET']) {
+        try {
+          t = yol === 'POST'
+            ? await istek({ method: 'POST', url: u, data: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, timeout: 90000 })
+            : await istek({ url: u + '?data=' + encodeURIComponent(q), timeout: 90000 });
+          if (t && t.trim().startsWith('{')) { if (iyiOverpass !== u) { iyiOverpass = u; GM_setValue('iyiOverpass', u); } break dis; }
+          sonHata = `${new URL(u).host}: beklenmeyen yanıt (${t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)})`; t = null;
+        } catch (e) { sonHata = e.message; if (/bağlantı kurulamadı/.test(e.message)) break; }
+      }
+    }
+    if (!t) throw new Error(sonHata || 'Overpass yanıt vermedi');
+    const j = JSON.parse(t), out = {}, ad = {};
+    for (const el of j.elements || []) {
+      const s = sinif(el.tags || {}); if (!s) continue;
+      let d = Infinity;
+      if (el.type === 'node') d = mesafeNoktaParca(p, el, el);
+      else if (el.geometry) d = enYakin(p, el.geometry);
+      else if (el.members) { for (const m of el.members) if (m.geometry) d = Math.min(d, enYakin(p, m.geometry)); }
+      if (d === Infinity && el.bounds) d = mesafeNoktaParca(p, { lat: (el.bounds.minlat + el.bounds.maxlat) / 2, lon: (el.bounds.minlon + el.bounds.maxlon) / 2 }, { lat: (el.bounds.minlat + el.bounds.maxlat) / 2, lon: (el.bounds.minlon + el.bounds.maxlon) / 2 });
+      if (d < (out[s] ?? Infinity)) { out[s] = Math.round(d); if (el.tags && el.tags.name) ad[s] = el.tags.name; }
+    }
+    for (const s in YARICAP) if (!(s in out)) out[s] = null; /* null: yarıçap içinde yok */
+    const v = { ...out, adlar: ad };
+    const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
+    return v;
+  }
+  async function arazi(p) {
+    const ob = onbellek(), k = `r:${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+    if (ob[k]) return ob[k];
+    const d = 60, dLat = d / 111320, dLon = d / (111320 * Math.cos((p.lat * Math.PI) / 180));
+    const pts = [[p.lat, p.lon], [p.lat + dLat, p.lon], [p.lat - dLat, p.lon], [p.lat, p.lon + dLon], [p.lat, p.lon - dLon]];
+    await bekle(1100);
+    let e;
+    try { e = JSON.parse(await istekTekrar({ url: 'https://api.opentopodata.org/v1/srtm30m?locations=' + pts.map((x) => x[0].toFixed(6) + ',' + x[1].toFixed(6)).join('|') })).results.map((x) => x.elevation); }
+    catch (er) { sonHata = er.message;
+      e = JSON.parse(await istekTekrar({ url: `https://api.open-meteo.com/v1/elevation?latitude=${pts.map((x) => x[0].toFixed(6)).join(',')}&longitude=${pts.map((x) => x[1].toFixed(6)).join(',')}` })).elevation; }
+    if (e.some((x) => x == null)) return null;
+    const [c, n, s, east, w] = e, gx = (east - w) / (2 * d), gy = (n - s) / (2 * d);
+    const egim = Math.round(Math.hypot(gx, gy) * 1000) / 10;
+    const yon = (Math.atan2(-gx, -gy) * 180) / Math.PI, Y8 = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+    const v = { rakim: Math.round(c), egim, baki: egim < 2 ? 'Düz' : Y8[Math.round(((yon + 360) % 360) / 45) % 8] };
+    const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
+    return v;
+  }
+  async function cevreHesapla(rec) {
+    let p = rec.lat && rec.lon ? { lat: +rec.lat, lon: +rec.lon, kesinlik: 'ilan' } : await geokod(rec);
+    if (!p) return { hata: 'konum bulunamadı' };
+    let m = null, mHata = '';
+    try { m = await mesafeler(p); } catch (e) { mHata = e.message; sonHata = e.message; }
+    const a = await arazi(p).catch((e) => { sonHata = e.message; return null; });
+    return { t: today(), lat: p.lat, lon: p.lon, kesinlik: p.kesinlik, ...(m || {}), ...(a || {}), ...(m ? {} : { mesafeHata: mHata || 'mesafe servisi yanıt vermedi' }) };
+  }
+  async function baglantiTesti() {
+    const testler = [
+      ['Konum (Nominatim)', 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&q=' + encodeURIComponent('Ürgüp, Nevşehir')],
+      ['Konum yedek (Photon)', 'https://photon.komoot.io/api/?limit=1&q=' + encodeURIComponent('Ürgüp Nevşehir Türkiye')],
+      ['Mesafe (Overpass)', 'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent('[out:json];node["place"="town"](around:2000,38.63,34.91);out 1;')],
+      ...OVERPASS.slice(1).map((u) => [`Mesafe yedek (${new URL(u).host.split('.').slice(-2, -1)[0]})`, u + '?data=' + encodeURIComponent('[out:json];node["place"="town"](around:2000,38.63,34.91);out 1;')]),
+      ['Rakım (OpenTopoData)', 'https://api.opentopodata.org/v1/srtm30m?locations=38.63,34.91'],
+      ['Rakım yedek (Open-Meteo)', 'https://api.open-meteo.com/v1/elevation?latitude=38.63&longitude=34.91'],
+    ];
+    toast('Bağlantı testi yapılıyor…', 30000);
+    const sonuc = [];
+    for (const [ad, url] of testler) { try { const t = await istek({ url, timeout: 20000 }); const ok = t.trim().startsWith('{') || t.trim().startsWith('['); sonuc.push(`${ok ? '✅' : '⚠️'} ${ad}${ok ? '' : ': ' + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70)}`); } catch (e) { sonuc.push(`❌ ${ad}: ${e.message.replace(/^[^:]+:\s*/, '')}`); } }
+    const m = document.createElement('div'); m.id = 'ar-menu';
+    m.innerHTML = '<div class="info">Bağlantı testi sonucu (bu ekranın görüntüsünü Claude\'a gönderebilirsin)</div>';
+    for (const s of sonuc) { const x = document.createElement('div'); x.style.cssText = 'padding:8px 12px;font-size:14px'; x.textContent = s; m.appendChild(x); }
+    const k = document.createElement('button'); k.textContent = 'Kapat'; k.onclick = () => m.remove(); m.appendChild(k);
+    document.getElementById('ar-menu')?.remove(); document.body.appendChild(m); toast('Test bitti', 1500);
+  }
+  let cevreCalisiyor = false;
+  async function cevreKuyruk(sadece) {
+    if (cevreCalisiyor) { toast('Hesaplama zaten sürüyor.'); return; }
+    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) && (!r.cevre || r.cevre.hata || r.cevre.mesafeHata) && (r.lat || r.ilce));
+    if (!list.length) { if (!sadece) toast('Tüm kayıtların çevre bilgisi hesaplanmış.'); return; }
+    cevreCalisiyor = true; let ok = 0, hata = 0, kismi = 0;
+    for (const [i, r] of list.entries()) {
+      if (!sadece) toast(`Çevre bilgisi: ${i + 1}/${list.length} · sayfayı kapatma`, 60000);
+      try { const c = await cevreHesapla(r); const d2 = db(), k = r.kaynak + ':' + r.no; if (d2[k]) { d2[k].cevre = c; if (!d2[k].lat && c.lat) { d2[k].lat = c.lat; d2[k].lon = c.lon; } d2[k].guncel = now(); saveDb(d2); } c.hata ? hata++ : c.mesafeHata ? kismi++ : ok++;
+        if (ok === 0 && kismi >= 3 && i === 2) toast(`Mesafe servisine ulaşılamıyor (${sonHata}). Konum ve rakım kaydediliyor; mesafeleri sonra tekrar dene.`, 8000); }
+      catch (e) { hata++; sonHata = e.message; if (/429/.test(e.message)) { toast('Harita servisi yoğun; 1 dakika bekleniyor…', 60000); await bekle(60000); }
+        if (ok === 0 && hata >= 3) { toast(`İlk 3 ilan da başarısız oldu, durduruldu. Sebep: ${sonHata}. Menüden “Bağlantı testi”ni çalıştırıp sonucu Claude'a yaz.`, 15000); cevreCalisiyor = false; return; } }
+    }
+    cevreCalisiyor = false;
+    toast(`Çevre bilgisi: ${ok} tam${kismi ? `, ${kismi} mesafesiz (sadece konum+rakım)` : ''}${hata ? `, ${hata} başarısız` : ''}${hata || kismi ? ` · son hata: ${sonHata}` : ''}. Panele aktarmayı unutma.`, hata || kismi ? 12000 : 6000);
+  }
+
+  /* ---------- arayüz ---------- */
+  const css = `
+  #ar-fab{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483646;display:flex;gap:6px;font:600 15px/1.2 system-ui,sans-serif}
+  #ar-fab button{height:48px;border:0;border-radius:14px;padding:0 16px;background:#12352c;color:#eaf3ef;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  #ar-fab button.alt{background:#f5c400;color:#1a1400;width:48px;padding:0}
+  #ar-menu{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483646;background:#fff;color:#10231d;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:6px;min-width:250px;font:15px/1.3 system-ui,sans-serif}
+  #ar-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:10px;font:inherit;color:inherit}
+  #ar-menu button:active{background:#eef2ef}
+  #ar-menu .info{padding:8px 12px;font-size:13px;color:#5b6f68;border-bottom:1px solid #e3e9e5;margin-bottom:4px}
+  #ar-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:2147483647;background:#12352c;color:#eaf3ef;padding:10px 14px;border-radius:12px;font:14px/1.35 system-ui,sans-serif;max-width:88vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .ar-rozet{display:inline-block;margin:4px 0;padding:3px 9px;border-radius:9px;font:600 12.5px/1.4 system-ui,sans-serif;background:#fff6cc;color:#6b5300}
+  .ar-rozet.dus{background:#e7f6ec;color:#15803d}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  function toast(msg, ms = 3200) { let t = document.getElementById('ar-toast'); if (!t) { t = document.createElement('div'); t.id = 'ar-toast'; document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms); }
+  const kisa = (n) => (n >= 1e6 ? (n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' M ₺' : Math.round(n / 1e3) + ' B ₺');
+
+  function rozet(rec) {
+    if (!rec) return null;
+    const s = document.createElement('div'); const h = rec.hist || [];
+    const ilk = h[0], son = h[h.length - 1];
+    if (h.length > 1 && son.fiyat < ilk.fiyat) { s.className = 'ar-rozet dus'; s.textContent = `Arsa Radarı: ${ilk.t} tarihinde ${kisa(ilk.fiyat)} idi (↓ %${((1 - son.fiyat / ilk.fiyat) * 100).toFixed(1)})`; }
+    else { s.className = 'ar-rozet'; s.textContent = `Arsa Radarı: kayıtlı · ilk görülme ${rec.ilk}${h.length > 1 ? ` · ${h.length} fiyat kaydı` : ''}`; }
+    return s;
+  }
+
+  function aktarimListesi(hepsi) {
+    const d = db(), son = meta().sonAktarim;
+    return Object.values(d).filter((r) => hepsi || !son || (r.guncel || '') > son);
+  }
+  function panelePaket(list) { return JSON.stringify({ uygulama: 'Arsa Radarı Toplayıcı', surum: SURUM, tarih: today(), ilanlar: list.map(({ guncel, ...r }) => r) }); }
+  function kopyala(hepsi) {
+    const list = aktarimListesi(hepsi);
+    if (!list.length) { toast('Son aktarımdan beri yeni veya değişen ilan yok. Hepsini göndermek için menüden “Tümünü kopyala”yı seç.'); return; }
+    GM_setClipboard(panelePaket(list), 'text');
+    GM_setValue(META, { ...meta(), sonAktarim: now() });
+    toast(`${list.length} ilan panoya kopyalandı. Panelde Veri → “Yapıştırılanı içe aktar”.`, 5000);
+  }
+  function hataKaydi() {
+    const e = etiketler();
+    const ozet = { arac: 'Arsa Radarı Toplayıcı ' + SURUM, site: SITE, url: location.href, baslik: document.title, tarih: now(),
+      detayMi: P[SITE].detayMi(), bulunanEtiketler: e, ayrisan: P[SITE].detayMi() ? P[SITE].detay() : P[SITE].kartlar().slice(0, 5).map((x) => x.r),
+      html: document.documentElement.outerHTML };
+    const blob = new Blob([JSON.stringify(ozet, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `arsa-radar-hata-${SITE}-${Date.now()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Hata kaydı indirildi. Dosyayı Claude\'a gönderebilirsin.', 5000);
+  }
+
+  function menuAc() {
+    const old = document.getElementById('ar-menu'); if (old) { old.remove(); return; }
+    const d = db(), n = Object.keys(d).length, bekleyen = aktarimListesi(false).length;
+    const m = document.createElement('div'); m.id = 'ar-menu';
+    m.innerHTML = `<div class="info">Arsa Radarı ${SURUM} · ${n} kayıtlı ilan · ${bekleyen} aktarılmayı bekliyor</div>`;
+    const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); };
+    btn('📤 Panele gönder (paneli açar)', () => { window.open(PANEL_URL, '_blank'); });
+    btn('📋 Yeni/değişenleri panele kopyala', () => kopyala(false));
+    btn('📋 Tümünü kopyala', () => kopyala(true));
+    const bek = Object.values(d).filter((r) => !r.cevre || r.cevre.hata).length;
+    btn(`📍 Konum ve mesafeleri hesapla${bek ? ` (${bek} bekliyor)` : ''}`, () => cevreKuyruk());
+    btn('🔌 Bağlantı testi', baglantiTesti);
+    btn('🐞 Bu sayfanın hata kaydını indir', hataKaydi);
+    btn('🗑️ Toplayıcıdaki kayıtları temizle', () => { m.remove(); const ok = document.createElement('div'); ok.id = 'ar-menu';
+      ok.innerHTML = `<div class="info">${n} kayıt silinecek. Panele aktarılmış olanlar panelde kalır.</div>`;
+      const y = document.createElement('button'); y.textContent = 'Evet, temizle'; y.onclick = () => { saveDb({}); GM_setValue(META, { sonAktarim: null }); ok.remove(); toast('Toplayıcı temizlendi'); };
+      const h = document.createElement('button'); h.textContent = 'Vazgeç'; h.onclick = () => ok.remove();
+      ok.append(y, h); document.body.appendChild(ok); });
+    document.body.appendChild(m);
+  }
+
+  function fab(label, onClick) {
+    let f = document.getElementById('ar-fab');
+    if (!f) { f = document.createElement('div'); f.id = 'ar-fab'; document.body.appendChild(f); }
+    f.innerHTML = '';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = onClick;
+    const m = document.createElement('button'); m.type = 'button'; m.className = 'alt'; m.textContent = '⋯'; m.setAttribute('aria-label', 'Arsa Radarı menüsü'); m.onclick = menuAc;
+    f.append(b, m);
+  }
+
+  /* ---------- sayfaya göre çalıştır ---------- */
+  let sonUrl = '';
+  function calis() {
+    if (location.href === sonUrl) return; sonUrl = location.href;
+    document.querySelectorAll('.ar-rozet').forEach((x) => x.remove());
+    const p = P[SITE];
+    if (p.detayMi()) {
+      const no = (location.pathname.match(/-(\d+)(\/detay)?\/?$/) || location.pathname.match(/\/(\d+-\d+)\/?$/) || [])[1];
+      if (p.kaldirildi()) {
+        if (no && pasifYap(no)) toast('Bu ilan yayından kalkmış; kayıt “yayında değil” olarak işaretlendi.');
+        fab('İlan yayında değil', () => toast('Bu ilan yayından kaldırılmış.'));
+        return;
+      }
+      const rec = no ? db()[SITE + ':' + no] : null;
+      const h1 = document.querySelector('h1'); const rz = rozet(rec); if (h1 && rz) h1.insertAdjacentElement('afterend', rz);
+      fab(rec ? '📥 Güncelle' : '📥 Kaydet', () => {
+        const r = p.detay();
+        if (!r.fiyat || !r.m2) { toast('Fiyat veya m² okunamadı. Menüden “hata kaydı”nı indirip Claude\'a gönder.', 5000); return; }
+        const s = upsert([r]);
+        toast(s.yeni ? `Kaydedildi: ${kisa(r.fiyat)} · ${r.m2.toLocaleString('tr-TR')} m²${r.ada ? ` · Ada ${r.ada}/${r.parsel}` : ''}` : s.degisen ? `Güncellendi${s.dusen ? ' · fiyat düşmüş!' : ''}` : 'Bilgiler güncellendi');
+        sonUrl = ''; calis();
+        cevreKuyruk([r.kaynak + ':' + r.no]).then(() => { const x = db()[r.kaynak + ':' + r.no]; if (x && x.cevre && !x.cevre.hata) toast(`Çevre: ${x.cevre.rakim ? x.cevre.rakim + ' m rakım · ' : ''}${x.cevre.koy != null ? 'köy ' + (x.cevre.koy / 1000).toFixed(1) + ' km' : ''}${x.cevre.irmak != null ? ' · ırmak ' + (x.cevre.irmak / 1000).toFixed(1) + ' km' : ''}`, 4500); });
+      });
+      return;
+    }
+    const tum = p.kartlar(), kartlar = tum.filter((k) => k.r.m2 > 0), eksik = tum.length - kartlar.length;
+    const d = db();
+    for (const k of tum) { if (!k.el) continue; const rz = rozet(d[k.r.kaynak + ':' + k.r.no]); if (rz) { const h = k.el.querySelector('h2,h3,.item-title') || k.el.firstElementChild; (h || k.el).insertAdjacentElement('afterend', rz); } }
+    const eksikNot = eksik ? ` ${eksik} ilanda m² yazmıyor; onları ilanı açıp “Kaydet” ile ekleyebilirsin.` : '';
+    if (kartlar.length) {
+      fab(`📥 ${kartlar.length} ilanı kaydet`, () => { const s = upsert(kartlar.map((k) => k.r)); toast(`${s.yeni} yeni, ${s.degisen} fiyatı değişen${s.dusen ? `, ${s.dusen} düşen` : ''} ilan kaydedildi.${eksikNot}`, eksik ? 6000 : 3200); sonUrl = ''; calis(); });
+    } else if (eksik) {
+      fab('m² yok: ilanı aç', () => toast(`Bu listedeki ${eksik} ilanın hiçbirinde m² yazmıyor. İlgilendiğin ilanı açıp “Kaydet”e bas.`, 6000));
+    } else {
+      fab('Arsa Radarı', menuAc);
+    }
+  }
+  calis();
+  // Tek sayfa uygulamalarda (Emlakjet) sayfa değişimini ve geç yüklenen listeleri izle
+  setInterval(calis, 1500);
+  let mo = null; mo = new MutationObserver(() => { clearTimeout(mo.h); mo.h = setTimeout(() => { if (!P[SITE].detayMi()) { const n = P[SITE].kartlar().length; const f = document.querySelector('#ar-fab button'); if (f && n && !f.textContent.includes(String(n))) { sonUrl = ''; calis(); } } }, 800); });
+  mo.observe(document.body, { childList: true, subtree: true });
+})();
