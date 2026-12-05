@@ -203,7 +203,10 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   </div>
   <div class="panel dform">
     <h2>Arsa değerle</h2>
-    <p class="mute" style="margin:2px 0 10px">Arsanın bilgilerini gir; topladığın ilanlar arasından yakındaki benzerlerini bulup tahmini bedeli hesaplayayım.</p>
+    <p class="mute" style="margin:2px 0 10px">Bir ilanın linkini yapıştır ya da arsanın bilgilerini elle gir; topladığın ilanlar arasından yakındaki benzerlerini bulup tahmini bedeli hesaplayayım.</p>
+    <div class="f"><label for="d_link">İlan linki (Emlakjet, Hepsiemlak, Sahibinden)</label><input id="d_link" type="url" inputmode="url" placeholder="https://www.sahibinden.com/ilan/…" autocomplete="off"></div>
+    <div class="row" style="margin-bottom:12px"><button class="btn pri" id="d_linkBtn" type="button">Linkten doldur ve değerle</button></div>
+    <p class="mute" style="font-size:13px;margin:-4px 0 12px">ya da elle gir:</p>
     <div class="grid3">
       <div class="f"><label for="d_il">İl</label><input id="d_il" value="Nevşehir"></div>
       <div class="f"><label for="d_ilce">İlçe</label><input id="d_ilce" placeholder="Ürgüp"></div>
@@ -284,7 +287,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   <div class="panel" id="r-deger">
     <h2>Arsa değerleme</h2>
     <ol class="stp">
-      <li><b class="t">Bilgileri gir</b><p><span class="kbd">Değerle</span> sekmesinde il, ilçe, köy, ada ve parseli yaz.</p></li>
+      <li><b class="t">En kısa yol: ilan linki</b><p>Bir ilanı değerlemek için linkini <span class="kbd">Değerle</span> sekmesindeki “İlan linki” kutusuna yapıştır → <span class="kbd">Linkten doldur ve değerle</span>. Ya da Firefox'ta ilanı açıkken <span class="kbd">⋯</span> → <span class="kbd">🏷️ Bu ilanı değerle</span>. Sonuçta ilanda istenen fiyatın tahmine göre pahalı mı ucuz mu olduğu da yazar.</p></li>
+      <li><b class="t">Kendi arsan için: bilgileri gir</b><p><span class="kbd">Değerle</span> sekmesinde il, ilçe, köy, ada ve parseli yaz.</p></li>
       <li><b class="t">Alanı TKGM'den al</b><p><span class="kbd">TKGM'de alanı bul</span> ada/parseli kopyalar. TKGM'de İdari sekmesinde il, ilçe, mahalleyi seç, ada ve parseli gir. Çıkan <b>Yüzölçümü</b>nü “Alan” kutusuna, <b>Nitelik</b>i (tarla, bağ…) “Nitelik”e yaz.</p></li>
       <li><b class="t">Konumu ekle (önerilir)</b><p>TKGM'de ya da Google Haritalar'da parsele uzun bas, çıkan koordinatı (örneğin 38.6312, 34.9123) veya Google Haritalar linkini “Konum”a yapıştır. Boş bırakırsan köy merkezi kullanılır, tahmin daha kaba olur.</p></li>
       <li><b class="t">Değerle</b><p>Panel topladığın ilanlar arasından yakındaki benzerleri seçer; yakın ve yeni ilanlara daha çok ağırlık verir, büyüklük farkını düzeltir. Sonuçta tahmini değer, alt-üst aralık, emsal listesi ve harita çıkar.</p></li>
@@ -417,7 +421,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.0
+// @version      0.5.1
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -447,7 +451,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
 (function () {
   'use strict';
-  const SURUM = '0.5.0';
+  const SURUM = '0.5.1';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -1092,6 +1096,11 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     m.innerHTML = `&lt;div class="info">Arsa Radarı ${SURUM} · ${n} kayıtlı ilan · ${bekleyen} aktarılmayı bekliyor&lt;/div>`;
     const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); };
     btn('📤 Panele gönder (paneli açar)', () => { window.open(PANEL_URL, '_blank'); });
+    if (P[SITE].detayMi() &amp;&amp; !P[SITE].kaldirildi()) btn('🏷️ Bu ilanı değerle', () => {
+      const r = P[SITE].detay();
+      if (r.fiyat > 0 &amp;&amp; r.m2 > 0) { upsert([r]); sonUrl = ''; calis(); }
+      window.open(PANEL_URL + '#degerle=' + encodeURIComponent(location.origin + location.pathname), '_blank');
+    });
     const listeMi = !P[SITE].detayMi() &amp;&amp; P[SITE].kartlar().length > 0, tk = takipler(), takipte = tk.some((x) => x.url === location.href.split('#')[0]);
     if (listeMi) {
       btn('📄 Bu aramanın tüm sayfalarını kaydet', tumSayfalar);
@@ -1181,6 +1190,21 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     let n = 0;
     const t = setInterval(() => { if (kok.dataset.arReady === '1') { clearInterval(t); gonder(); } else if (++n > 80) clearInterval(t); }, 250);
     document.addEventListener('visibilitychange', () => { if (!document.hidden &amp;&amp; kok.dataset.arReady === '1') gonder(); });
+    document.addEventListener('arsa-radar-ilan-getir', async (e) => {
+      const url = String(e.detail || '');
+      const cevap = (o) => document.dispatchEvent(new CustomEvent('arsa-radar-ilan-geldi', { detail: JSON.stringify(o) }));
+      try {
+        const u = new URL(url), site = siteOf(u.host);
+        if (!P[site]) return cevap({ hata: 'Bu site desteklenmiyor (Emlakjet, Hepsiemlak, Sahibinden)' });
+        bildir('İlan okunuyor…');
+        const temiz = u.origin + u.pathname, doc = await sayfaGetir(temiz);
+        if (belgeIle(doc, temiz, () => P[site].kaldirildi())) return cevap({ hata: 'Bu ilan yayından kaldırılmış' });
+        const r = belgeIle(doc, temiz, () => P[site].detay()); r.url = temiz;
+        if (!(r.fiyat > 0) || !(r.m2 > 0)) { GM_setValue('sonBasarisiz', { url: temiz, t: now(), neden: 'değerleme okunamadı', html: doc.documentElement.outerHTML.slice(0, 400000) }); return cevap({ hata: 'İlanın fiyatı veya m²si okunamadı' }); }
+        upsert([r]); const k = r.kaynak + ':' + r.no, rec = db()[k];
+        cevap({ ilan: { ...rec, guncel: undefined } }); gonder();
+      } catch (er) { cevap({ hata: er.message }); }
+    });
     document.addEventListener('arsa-radar-takip-guncelle', async () => {
       try { const oz = await takipGuncelle(bildir); if (oz) bildir('BİTTİ|' + oz.join('\n')); gonder(); }
       catch (e) { bildir('Hata: ' + e.message); }
@@ -1902,8 +1926,9 @@ const konumOf=r=>r.lat&&r.lon?{lat:+r.lat,lon:+r.lon,kes:'ilan'}:r.cevre&&r.cevr
 /** Emsal seçimi ve tahmin: mesafe ağırlıklı, büyüklük düzeltmeli, ilan fiyatlarına göre */
 function degerle(p){
   const g=p.vasif?VG(p.vasif):null,m=yer(p.mah),ilce=yer(p.ilce);
-  const aday=state.filter(r=>r.temsil!==false&&r.m2>0&&r.fiyat>0&&r.tapu!=='Hisseli'&&!r.aykiri&&!r.ornek&&(!g||VG(r.vasif)===g));
-  const ornekli=state.filter(r=>r.ornek&&r.m2>0&&(!g||VG(r.vasif)===g)&&r.tapu!=='Hisseli'&&!r.aykiri);
+  const haric=new Set(p.ilanId?[p.ilanId,...((state.find(x=>x.id===p.ilanId)||{}).kardes||[])]:[]);
+  const aday=state.filter(r=>!haric.has(r.id)&&r.temsil!==false&&r.m2>0&&r.fiyat>0&&r.tapu!=='Hisseli'&&!r.aykiri&&!r.ornek&&(!g||VG(r.vasif)===g));
+  const ornekli=state.filter(r=>!haric.has(r.id)&&r.ornek&&r.m2>0&&(!g||VG(r.vasif)===g)&&r.tapu!=='Hisseli'&&!r.aykiri);
   const havuz=aday.length>=3?aday:aday.concat(ornekli);
   const liste=havuz.map(r=>{const k=konumOf(r);let d=null;
     if(k&&p.konum)d=hav(p.konum,k);else if(m&&yer(r.mah)===m&&yer(r.ilce)===ilce)d=0.5;
@@ -1925,8 +1950,38 @@ function degerle(p){
 let parseller=(()=>{try{return JSON.parse(localStorage.getItem('ar-parseller')||'[]')}catch(e){return []}})();
 const parselKaydet=(syncYok)=>{try{localStorage.setItem('ar-parseller',JSON.stringify(parseller))}catch(e){}if(!syncYok&&typeof esitlePlanla==='function')esitlePlanla()};
 const slug=s=>(s||'').toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-let dmap=null,dlayer=null,sonParsel=null;
-function parselOku(){const g=k=>$('#d_'+k).value.trim();return {il:g('il'),ilce:g('ilce'),mah:g('mah'),ada:g('ada'),parsel:g('parsel'),m2:+g('m2').replace(/\D/g,''),vasif:g('vasif'),tapu:g('tapu'),r:+g('r'),koordTxt:g('koord')}}
+let dmap=null,dlayer=null,sonParsel=null,degerIlan=null;
+/* ilan linkinden doldurma */
+function linkCoz(url){
+  let u;try{u=new URL(url.trim())}catch(e){return null}
+  const h=u.hostname,path=u.pathname;
+  const kaynak=/emlakjet/.test(h)?'emlakjet':/hepsiemlak/.test(h)?'hepsiemlak':/sahibinden/.test(h)?'sahibinden':null;if(!kaynak)return null;
+  const no=(kaynak==='emlakjet'?path.match(/-(\d+)\/?$/):kaynak==='hepsiemlak'?path.match(/\/(\d+-\d+)\/?$/):path.match(/-(\d+)\/detay/)||path.match(/\/(\d{8,})/))?.[1];
+  return {kaynak,no,temiz:u.origin+path};
+}
+const ilanBul=(l)=>state.find(r=>(l.no&&r.kaynak===l.kaynak&&String(r.no)===String(l.no))||(r.url&&r.url.split('?')[0].replace(/\/$/,'')===l.temiz.replace(/\/$/,'')));
+function ilandanDoldur(r){
+  degerIlan=r;
+  const k=konumOf(r);
+  parselYaz({il:r.il,ilce:r.ilce,mah:(r.mah||'').replace(/\s*\(.*?\)/,''),ada:r.ada,parsel:r.parsel,m2:r.m2,vasif:['Tarla','Bağ','Bahçe','Arsa','Konut imarlı','Turizm imarlı'].includes(r.vasif)?r.vasif:'',tapu:r.tapu==='Hisseli'?'Hisseli':'Müstakil',r:+$('#d_r').value||10,koordTxt:k&&k.kes==='ilan'?`${k.lat}, ${k.lon}`:''});
+}
+let linkBekleyen=null;
+async function linktenDegerle(url){
+  const l=linkCoz(url||$('#d_link').value);
+  if(!l)return toast('Emlakjet, Hepsiemlak ya da Sahibinden ilan linki yapıştır');
+  $('#d_link').value=l.temiz;
+  let r=ilanBul(l);
+  if(!r&&document.documentElement.dataset.arToplayici){
+    toast('İlan panelde yok, toplayıcı okuyor… (Sahibinden\'de birkaç saniye sürer)');
+    const gelen=await new Promise(res=>{linkBekleyen=res;document.dispatchEvent(new CustomEvent('arsa-radar-ilan-getir',{detail:l.temiz}));setTimeout(()=>{if(linkBekleyen===res){linkBekleyen=null;res({hata:'Zaman aşımı'})}},60000)});
+    if(gelen.hata)return toast('İlan okunamadı: '+gelen.hata);
+    merge([gelen.ilan],'İlan');r=ilanBul(l);
+  }
+  if(!r)return toast(document.documentElement.dataset.arToplayici?'İlan bulunamadı':'Bu ilan panelde yok. Paneli toplayıcının kurulu olduğu Firefox\'ta aç ya da ilanı Firefox\'ta açıp ⋯ → “Bu ilanı değerle” de.');
+  ilandanDoldur(r);degerHesapla();
+}
+document.addEventListener('arsa-radar-ilan-geldi',e=>{let d={};try{d=JSON.parse(e.detail)}catch(x){}if(linkBekleyen){const f=linkBekleyen;linkBekleyen=null;f(d)}});
+function parselOku(){const g=k=>$('#d_'+k).value.trim();return {ilanId:degerIlan&&degerIlan.id,il:g('il'),ilce:g('ilce'),mah:g('mah'),ada:g('ada'),parsel:g('parsel'),m2:+g('m2').replace(/\D/g,''),vasif:g('vasif'),tapu:g('tapu'),r:+g('r'),koordTxt:g('koord')}}
 function parselYaz(p){for(const k of ['il','ilce','mah','ada','parsel','vasif','tapu'])$('#d_'+k).value=p[k]||($('#d_'+k).tagName==='SELECT'?$('#d_'+k).options[0].value:'');$('#d_m2').value=p.m2||'';$('#d_r').value=String(p.r||10);$('#d_koord').value=p.koordTxt||''}
 async function degerHesapla(){
   const p=parselOku();
@@ -1952,6 +2007,7 @@ async function degerHesapla(){
     <div class="sub2">tahmini ilan değeri · ${Math.round(s.orta).toLocaleString('tr-TR')} ₺/m² · güven ${s.guven}</div>
     <div class="rng"><div><b class="num">${tlk(s.alt*p.m2)}</b><span>${s.n<5?'en düşük emsal':'alt çeyrek'}</span></div><div><b class="num">${tlk(deger)}</b><span>ağırlıklı orta</span></div><div><b class="num">${tlk(s.ust*p.m2)}</b><span>${s.n<5?'en yüksek emsal':'üst çeyrek'}</span></div></div>
     ${hisseNot}
+    ${degerIlan&&p.ilanId===degerIlan.id?(()=>{const f=degerIlan.fiyat,fark=f/deger-1,pct=Math.round(Math.abs(fark)*100);return `<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.1)"><div class="sub2">Bu ilanda istenen fiyat</div><b style="font-size:22px" class="num">${tlk(f)}</b> <span style="font-weight:700;color:${fark>0.1?'#f4a593':fark<-0.1?'#8fe0b0':'var(--band-ink)'}">${pct<5?'· tahminle uyumlu':fark>0?`· tahminin %${pct} üstünde`:`· tahminin %${pct} altında`}</span>${f<s.alt*p.m2?'<div class="sub2" style="margin-top:4px">Bölgedeki ucuz ilanlardan bile düşük: fırsat olabilir ya da bir sorun (hisse, yol, imar) olabilir, kontrol et.</div>':f>s.ust*p.m2?'<div class="sub2" style="margin-top:4px">Bölgedeki pahalı ilanların da üstünde: pazarlık payı yüksek.</div>':''}</div>`})():''}
   </div>
   <div class="panel"><h2>Nasıl hesaplandı</h2><p style="margin:4px 0">${s.n} emsal ilan (${s.kapsam}${s.yakin?`, ${s.yakin} tanesi 5 km içinde`:''}). Yakın ilanlar daha çok, uzak ve eski ilanlar daha az sayıldı. ${s.fz?`Büyüklük farkı düzeltildi: bu bölgede parsel 2 katına çıkınca m² fiyatı ortalama %${Math.abs(Math.round((2**s.fz.b-1)*100))} ${s.fz.b<0?'düşüyor':'artıyor'}.`:'Büyüklük düzeltmesi için yeterli veri yok; m² fiyatları doğrudan kullanıldı.'}</p>
   <p class="mute" style="font-size:13.5px;margin:6px 0">Konum: ${p.konum?({parsel:'girdiğin koordinat',köy:'köy/mahalle merkezi (yaklaşık)',ilçe:'ilçe merkezi (kaba)'}[p.konum.kes]):'bulunamadı; sadece aynı köy/ilçe adı eşleşen ilanlar kullanıldı'}. ${s.ornekVar?'Az ilan olduğu için örnek veriler de (yarım ağırlıkla) kullanıldı. ':''}Bu, <b>ilan fiyatlarına</b> dayalı bir tahmin; gerçek satışlar genellikle pazarlıkla bunun altında kapanır ve imar, yol, su, eğim gibi parsele özel durumlar değeri değiştirir. Resmi değer için lisanslı ekspertiz gerekir.</p>
@@ -1985,7 +2041,8 @@ function parselListe(){
 $('#parseller').addEventListener('click',e=>{const a=e.target.closest('[data-pa]'),s=e.target.closest('[data-ps]');
   if(a){parselYaz(parseller[+a.dataset.pa]);degerHesapla()}
   if(s){const i=+s.dataset.ps;askConfirm('Bu arsa listeden silinsin mi?','Sil',()=>{sil(['parsel:'+parseller[i].id]);parseller.splice(i,1);parselKaydet();parselListe()})}});
-$('#d_hesap').onclick=degerHesapla;
+$('#d_hesap').onclick=()=>{if(degerIlan&&(+$('#d_m2').value.replace(/\D/g,'')!==degerIlan.m2||$('#d_ilce').value.trim()!==degerIlan.ilce))degerIlan=null;degerHesapla()};
+$('#d_linkBtn').onclick=()=>linktenDegerle();
 $('#d_tkgm').addEventListener('click',()=>{const p=parselOku();if(p.ada)copy(`${p.il} / ${p.ilce} / ${p.mah} · Ada ${p.ada} Parsel ${p.parsel}`,'Ada ve parsel kopyalandı')});
 parselListe();
 
@@ -2006,6 +2063,9 @@ $('#themeBtn').onclick=()=>{tema=THEMES[(THEMES.findIndex(x=>x[0]===tema)+1)%3][
 temaUygula();
 (async()=>{const v=await load();state=Array.isArray(v)?v:(GH?[]:buildSample());if(!Array.isArray(v))save();render();
   hazir=true;document.documentElement.dataset.arReady='1';while(kuyruk.length)gelen(kuyruk.shift());
+  {const m=location.hash.match(/^#degerle=(.+)$/);if(m){const url=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname)}catch(e){}
+    document.querySelectorAll('.nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v==='deger'));document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-deger');
+    $('#d_link').value=url;setTimeout(()=>linktenDegerle(url),2600)}}
   if(GH){$('#mapLimit').hidden=true;syncUI();if(syncCfg){syncDurum('Eşitleniyor…');esitle(false)}}
   setTimeout(()=>{const n=document.documentElement.dataset.arTakip;if(document.documentElement.dataset.arToplayici){const b=$('#takipBtn');b.hidden=false;b.querySelector('span').textContent=`Takip edilen aramaları güncelle (${n||0})`}},1600);
   setTimeout(()=>{const v=document.documentElement.dataset.arToplayici;const el=$('#tpDurum');if(el)el.innerHTML=v?`<b style="color:var(--good)">✓ Toplayıcı bağlı (${esc(v)})</b>: bu panel Firefox\'ta açıkken yeni ilanlar kendiliğinden aktarılır.`:GH?'Toplayıcı bu tarayıcıda görünmüyor. Paneli Tampermonkey kurulu Firefox\'ta açarsan aktarım kendiliğinden olur; diğer tarayıcılarda aşağıdaki kutuyu kullan.':''},1500);

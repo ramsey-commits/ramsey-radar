@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.0
+// @version      0.5.1
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -31,7 +31,7 @@
 
 (function () {
   'use strict';
-  const SURUM = '0.5.0';
+  const SURUM = '0.5.1';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -676,6 +676,11 @@
     m.innerHTML = `<div class="info">Arsa Radarı ${SURUM} · ${n} kayıtlı ilan · ${bekleyen} aktarılmayı bekliyor</div>`;
     const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); };
     btn('📤 Panele gönder (paneli açar)', () => { window.open(PANEL_URL, '_blank'); });
+    if (P[SITE].detayMi() && !P[SITE].kaldirildi()) btn('🏷️ Bu ilanı değerle', () => {
+      const r = P[SITE].detay();
+      if (r.fiyat > 0 && r.m2 > 0) { upsert([r]); sonUrl = ''; calis(); }
+      window.open(PANEL_URL + '#degerle=' + encodeURIComponent(location.origin + location.pathname), '_blank');
+    });
     const listeMi = !P[SITE].detayMi() && P[SITE].kartlar().length > 0, tk = takipler(), takipte = tk.some((x) => x.url === location.href.split('#')[0]);
     if (listeMi) {
       btn('📄 Bu aramanın tüm sayfalarını kaydet', tumSayfalar);
@@ -765,6 +770,21 @@
     let n = 0;
     const t = setInterval(() => { if (kok.dataset.arReady === '1') { clearInterval(t); gonder(); } else if (++n > 80) clearInterval(t); }, 250);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && kok.dataset.arReady === '1') gonder(); });
+    document.addEventListener('arsa-radar-ilan-getir', async (e) => {
+      const url = String(e.detail || '');
+      const cevap = (o) => document.dispatchEvent(new CustomEvent('arsa-radar-ilan-geldi', { detail: JSON.stringify(o) }));
+      try {
+        const u = new URL(url), site = siteOf(u.host);
+        if (!P[site]) return cevap({ hata: 'Bu site desteklenmiyor (Emlakjet, Hepsiemlak, Sahibinden)' });
+        bildir('İlan okunuyor…');
+        const temiz = u.origin + u.pathname, doc = await sayfaGetir(temiz);
+        if (belgeIle(doc, temiz, () => P[site].kaldirildi())) return cevap({ hata: 'Bu ilan yayından kaldırılmış' });
+        const r = belgeIle(doc, temiz, () => P[site].detay()); r.url = temiz;
+        if (!(r.fiyat > 0) || !(r.m2 > 0)) { GM_setValue('sonBasarisiz', { url: temiz, t: now(), neden: 'değerleme okunamadı', html: doc.documentElement.outerHTML.slice(0, 400000) }); return cevap({ hata: 'İlanın fiyatı veya m²si okunamadı' }); }
+        upsert([r]); const k = r.kaynak + ':' + r.no, rec = db()[k];
+        cevap({ ilan: { ...rec, guncel: undefined } }); gonder();
+      } catch (er) { cevap({ hata: er.message }); }
+    });
     document.addEventListener('arsa-radar-takip-guncelle', async () => {
       try { const oz = await takipGuncelle(bildir); if (oz) bildir('BİTTİ|' + oz.join('\n')); gonder(); }
       catch (e) { bildir('Hata: ' + e.message); }
