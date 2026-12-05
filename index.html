@@ -326,7 +326,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       <li><b class="t">Anahtarı kopyala</b><p><i>github_pat_</i> ile başlayan anahtar bir kez gösterilir. Kopyala; kaybedersen yenisini oluşturursun.</p></li>
       <li><b class="t">Her cihazda bağla</b><p>Panel → <span class="kbd">Veri</span> → “Cihazlar arası eşitleme”: anahtarı yapıştır → <span class="kbd">Bağlan ve eşitle</span>. Diğer cihazda da aynısını yap. Önce verisi çok olan cihazı bağla.</p></li>
     </ol>
-    <p class="mute" style="font-size:13.5px">Toplayıcının takip listesi ve kayıtları cihaza özeldir; eşitlenen panel verisidir. Anahtarın süresi dolunca 2–4. adımları tekrarla.</p>
+    <p class="mute" style="font-size:13.5px">Eşitlenenler: ilanlar, fiyat geçmişleri, notlar, durumlar ve “Arsalarım” listesi. Toplayıcının takip listesi ve kayıtları cihaza özeldir. Anahtarın süresi dolunca 2–4. adımları tekrarla.</p>
   </div>
 
   <div class="panel faq" id="r-sorun">
@@ -1804,9 +1804,14 @@ function yerelBirlestir(data){
     Object.assign(y,kul);
     if(hist.length!==(y.hist||[]).length){y.hist=hist;y.fiyat=hist[hist.length-1].fiyat;degisti=true}
   }
+  let pDegisti=false;const pidx=new Map(parseller.map(x=>[x.id,x]));
+  for(const x of data.parseller||[]){const k='parsel:'+x.id;if(silinen[k]&&silinen[k]>=(x.degisti||''))continue;const y=pidx.get(x.id);
+    if(!y){parseller.push(x);pidx.set(x.id,x);pDegisti=true}else if((x.degisti||'')>(y.degisti||'')){Object.assign(y,x);pDegisti=true}}
+  const pOnce=parseller.length;parseller=parseller.filter(x=>!(silinen['parsel:'+x.id]&&silinen['parsel:'+x.id]>=(x.degisti||'')));if(parseller.length!==pOnce)pDegisti=true;
+  if(pDegisti)parseller.sort((a,b)=>(b.t||'').localeCompare(a.t||''));
   const once=state.length;state=state.filter(r=>!(silinen[r.id]&&silinen[r.id]>=(r.degisti||'')));
   if(state.length!==once)degisti=true;
-  return {gelen,degisti};
+  return {gelen,degisti,pDegisti};
 }
 let esitleniyor=false,tekrarEsitle=false,esitleZ=null;
 function syncDurum(msg,hata){const el=$('#syncDurum');if(el){el.textContent=msg;el.style.color=hata?'var(--bad)':''}}
@@ -1818,16 +1823,17 @@ async function esitle(elle){
     for(let deneme=0;deneme<2;deneme++){
       const {data,sha}=await uzakOku();
       const sonuc=data?yerelBirlestir(data):{gelen:0,degisti:false};
-      const ilanlar=esitlenecek(),paket={uygulama:'Arsa Radarı',surum:2,ilanlar,silinen};
-      const ayni=data&&kanon({i:data.ilanlar||[],s:data.silinen||{}})===kanon({i:ilanlar,s:silinen});
+      const ilanlar=esitlenecek(),pars=[...parseller].sort((a,b)=>a.id<b.id?-1:1),paket={uygulama:'Arsa Radarı',surum:3,ilanlar,parseller:pars,silinen};
+      const ayni=data&&kanon({i:data.ilanlar||[],p:data.parseller||[],s:data.silinen||{}})===kanon({i:ilanlar,p:pars,s:silinen});
       if(sonuc.degisti){await save(true);render()}
+      if(sonuc.pDegisti){parselKaydet(true);parselListe()}
       if(!ayni){
         const r=await gh(`/repos/${syncCfg.repo}/contents/${SYNC_DOSYA}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:`Eşitleme: ${ilanlar.length} ilan`,content:b64Yaz(JSON.stringify({...paket,guncel:nowIso()})),...(sha?{sha}:{})})});
         if(r.status===409||r.status===422){if(deneme===0)continue;throw new Error('Diğer cihazla aynı anda yazıldı; tekrar dene')}
         if(!r.ok)throw new Error('GitHub yazma hatası: '+r.status);
       }
       syncCfg.son=nowIso();syncKaydet();
-      syncDurum(`✓ Eşitlendi · ${new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} · ${ilanlar.length} ilan`);
+      syncDurum(`✓ Eşitlendi · ${new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} · ${ilanlar.length} ilan${pars.length?`, ${pars.length} arsa`:''}`);
       if(sonuc.gelen)toast(`Diğer cihazdan ${sonuc.gelen} ilan geldi`);else if(elle)toast('Eşitlendi');
       break;
     }
@@ -1917,7 +1923,7 @@ function degerle(p){
   return {orta,alt,ust,n,yakin,guven,kapsam,fz,satir,R,ornekVar:satir.some(s=>s.r.ornek)};
 }
 let parseller=(()=>{try{return JSON.parse(localStorage.getItem('ar-parseller')||'[]')}catch(e){return []}})();
-const parselKaydet=()=>{try{localStorage.setItem('ar-parseller',JSON.stringify(parseller))}catch(e){}};
+const parselKaydet=(syncYok)=>{try{localStorage.setItem('ar-parseller',JSON.stringify(parseller))}catch(e){}if(!syncYok&&typeof esitlePlanla==='function')esitlePlanla()};
 const slug=s=>(s||'').toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let dmap=null,dlayer=null,sonParsel=null;
 function parselOku(){const g=k=>$('#d_'+k).value.trim();return {il:g('il'),ilce:g('ilce'),mah:g('mah'),ada:g('ada'),parsel:g('parsel'),m2:+g('m2').replace(/\D/g,''),vasif:g('vasif'),tapu:g('tapu'),r:+g('r'),koordTxt:g('koord')}}
@@ -1955,7 +1961,7 @@ async function degerHesapla(){
     ${s.satir.slice(0,40).map(x=>`<div class="comp" data-pt="${esc(x.r.id)}"><div><b>${esc(x.r.baslik)}</b><div class="d">${esc([x.r.mah,x.r.ilce].filter(Boolean).join(', '))} · ${x.d<1?'<1':x.d.toFixed(1)} km${konumOf(x.r)&&konumOf(x.r).kes!=='ilan'?' (≈)':''} · ${m2f(x.r.m2)} · ${esc(x.r.vasif)}${x.r.aktif===false?' · yayından kalkmış':''}</div></div>
     <div style="text-align:end"><b class="num">${Math.round(x.t).toLocaleString('tr-TR')} ₺/m²</b><div class="d num">${tlk(x.r.fiyat)}${s.fz?` · bu büyüklükte ${Math.round(x.adj).toLocaleString('tr-TR')}`:''}</div></div></div>`).join('')}
     ${topla}</div>`;
-  $('#d_kaydet').onclick=()=>{const kayit={id:'p'+Date.now(),...p,konum:p.konum,t:today(),son:{deger,orta:s.orta,n:s.n,guven:s.guven}};
+  $('#d_kaydet').onclick=()=>{const kayit={id:'p'+Date.now(),...p,konum:p.konum,t:today(),degisti:nowIso(),son:{deger,orta:s.orta,n:s.n,guven:s.guven}};
     const i=parseller.findIndex(x=>x.il===p.il&&x.ilce===p.ilce&&x.mah===p.mah&&x.ada===p.ada&&x.parsel===p.parsel&&p.ada);
     if(i>=0)parseller[i]={...parseller[i],...kayit,id:parseller[i].id};else parseller.unshift(kayit);parselKaydet();parselListe();toast('Arsalarıma kaydedildi')};
   if(GH&&p.konum){leafletYukle().then(()=>{
@@ -1978,7 +1984,7 @@ function parselListe(){
 }
 $('#parseller').addEventListener('click',e=>{const a=e.target.closest('[data-pa]'),s=e.target.closest('[data-ps]');
   if(a){parselYaz(parseller[+a.dataset.pa]);degerHesapla()}
-  if(s){const i=+s.dataset.ps;askConfirm('Bu arsa listeden silinsin mi?','Sil',()=>{parseller.splice(i,1);parselKaydet();parselListe()})}});
+  if(s){const i=+s.dataset.ps;askConfirm('Bu arsa listeden silinsin mi?','Sil',()=>{sil(['parsel:'+parseller[i].id]);parseller.splice(i,1);parselKaydet();parselListe()})}});
 $('#d_hesap').onclick=degerHesapla;
 $('#d_tkgm').addEventListener('click',()=>{const p=parselOku();if(p.ada)copy(`${p.il} / ${p.ilce} / ${p.mah} · Ada ${p.ada} Parsel ${p.parsel}`,'Ada ve parsel kopyalandı')});
 parselListe();
