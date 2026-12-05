@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.1
+// @version      0.5.2
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -25,13 +25,17 @@
 // @connect      www.sahibinden.com
 // @connect      www.emlakjet.com
 // @connect      www.hepsiemlak.com
+// @connect      shbd.io
+// @connect      sahibinden.com
+// @connect      emlakjet.com
+// @connect      hepsiemlak.com
 // @connect      api.open-meteo.com
 // @run-at       document-idle
 // ==/UserScript==
 
 (function () {
   'use strict';
-  const SURUM = '0.5.1';
+  const SURUM = '0.5.2';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -340,7 +344,7 @@
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
   function istek(o) {
     return new Promise((res, rej) => GM_xmlhttpRequest({ method: o.method || 'GET', url: o.url, data: o.data, headers: o.headers || {}, timeout: o.timeout || 60000,
-      onload: (x) => (x.status >= 200 && x.status < 300 ? res(x.responseText) : rej(new Error(`${new URL(o.url).host}: HTTP ${x.status}`))),
+      onload: (x) => (x.status >= 200 && x.status < 300 ? res(o.tam ? { text: x.responseText, url: x.finalUrl || o.url } : x.responseText) : rej(new Error(`${new URL(o.url).host}: HTTP ${x.status}`))),
       onerror: (x) => rej(new Error(`${new URL(o.url).host}: bağlantı kurulamadı${x && x.error ? ' (' + x.error + ')' : ''}`)), ontimeout: () => rej(new Error(`${new URL(o.url).host}: zaman aşımı`)) }));
   }
   async function istekTekrar(o, deneme = 1) {
@@ -496,8 +500,8 @@
   async function sayfaGetir(url) {
     const site = siteOf(new URL(url).host);
     await bekle(rastgele(BEKLE_SITE[site] || [1500, 2500]));
-    const t = await istek({ url, timeout: 45000, headers: { Accept: 'text/html,application/xhtml+xml' } });
-    const doc = new DOMParser().parseFromString(t, 'text/html');
+    const cvp = await istek({ url, tam: true, timeout: 45000, headers: { Accept: 'text/html,application/xhtml+xml' } }), t = cvp.text;
+    const doc = new DOMParser().parseFromString(t, 'text/html'); doc._son = cvp.url;
     if (/just a moment|attention required|captcha|robot|güvenlik doğrulaması|olağandışı|erişiminiz engellen/i.test(doc.title || '') || /cf-challenge|g-recaptcha|px-captcha|challenge-platform/.test(t.slice(0, 300000))) {
       GM_setValue('sonBasarisiz', { url, t: now(), neden: 'doğrulama', html: t.slice(0, 400000) });
       throw new Engel(`${site} robot doğrulaması istedi. Siteyi Firefox'ta açıp doğrulamayı geç, sonra tekrar dene.`);
@@ -774,10 +778,19 @@
       const url = String(e.detail || '');
       const cevap = (o) => document.dispatchEvent(new CustomEvent('arsa-radar-ilan-geldi', { detail: JSON.stringify(o) }));
       try {
-        const u = new URL(url), site = siteOf(u.host);
-        if (!P[site]) return cevap({ hata: 'Bu site desteklenmiyor (Emlakjet, Hepsiemlak, Sahibinden)' });
         bildir('İlan okunuyor…');
-        const temiz = u.origin + u.pathname, doc = await sayfaGetir(temiz);
+        let u = new URL(url), doc = await sayfaGetir(u.href);
+        /* kısa link (shbd.io, sahibinden.com/s/…): yönlendirmenin sonundaki adresi kullan */
+        const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$/.test(new URL(x).pathname) && P[siteOf(new URL(x).host)];
+        let son = doc._son || u.href;
+        if (!ilanMi(son)) {
+          const aday = doc.querySelector('link[rel=canonical]')?.href || doc.querySelector('meta[property="og:url"]')?.content ||
+            (doc.documentElement.outerHTML.match(/https?:\/\/www\.(?:sahibinden|emlakjet|hepsiemlak)\.com\/[^"'\s<>]+/g) || []).find((x) => { try { return ilanMi(x); } catch (e) { return false; } });
+          if (aday && ilanMi(aday)) { son = aday; doc = await sayfaGetir(aday); son = doc._son || aday; }
+        }
+        u = new URL(son); const site = siteOf(u.host);
+        if (!P[site]) return cevap({ hata: 'Link bir ilan sayfasına gitmiyor (Emlakjet, Hepsiemlak, Sahibinden)' });
+        const temiz = u.origin + u.pathname;
         if (belgeIle(doc, temiz, () => P[site].kaldirildi())) return cevap({ hata: 'Bu ilan yayından kaldırılmış' });
         const r = belgeIle(doc, temiz, () => P[site].detay()); r.url = temiz;
         if (!(r.fiyat > 0) || !(r.m2 > 0)) { GM_setValue('sonBasarisiz', { url: temiz, t: now(), neden: 'değerleme okunamadı', html: doc.documentElement.outerHTML.slice(0, 400000) }); return cevap({ hata: 'İlanın fiyatı veya m²si okunamadı' }); }
