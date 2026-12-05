@@ -421,7 +421,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.3
+// @version      0.5.4
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -455,7 +455,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
 (function () {
   'use strict';
-  const SURUM = '0.5.3';
+  const SURUM = '0.5.4';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -1206,7 +1206,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         try { doc = await sayfaGetir(u.href); }
         catch (er) { const g = gomulu(er.message); if (!g) throw er; u = new URL(g); doc = await sayfaGetir(g); }
         /* kısa link (shbd.io, sahibinden.com/s/…): yönlendirmenin sonundaki adresi kullan */
-        const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$/.test(new URL(x).pathname) &amp;&amp; P[siteOf(new URL(x).host)];
+        const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$|emlakjet\.com\/ilan\/\d{6,}\/?$/.test(new URL(x).host + new URL(x).pathname) &amp;&amp; P[siteOf(new URL(x).host)];
         let son = doc._son || u.href;
         if (!ilanMi(son)) {
           const aday = doc.querySelector('link[rel=canonical]')?.href || doc.querySelector('meta[property="og:url"]')?.content ||
@@ -1978,7 +1978,7 @@ function linkCoz(url){
   const h=u.hostname,path=u.pathname;
   const kaynak=/emlakjet/.test(h)?'emlakjet':/hepsiemlak/.test(h)?'hepsiemlak':/sahibinden|shbd\.io/.test(h)?'sahibinden':null;if(!kaynak)return null;
   if(/shbd\.io/.test(h)||/^\/s\//.test(path))return {kaynak,no:null,temiz:u.href,kisa:true};
-  const no=(kaynak==='emlakjet'?path.match(/-(\d+)\/?$/):kaynak==='hepsiemlak'?path.match(/\/(\d+-\d+)\/?$/):path.match(/-(\d+)\/detay/)||path.match(/\/(\d{8,})/))?.[1];
+  const no=(kaynak==='emlakjet'?path.match(/(?:-|\/ilan\/)(\d{6,})\/?$/):kaynak==='hepsiemlak'?path.match(/\/(\d+-\d+)\/?$/):path.match(/-(\d+)\/detay/)||path.match(/\/(\d{8,})/))?.[1];
   return {kaynak,no,temiz:u.origin+path};
 }
 const ilanBul=(l)=>state.find(r=>(l.no&&r.kaynak===l.kaynak&&String(r.no)===String(l.no))||(r.url&&r.url.split('?')[0].replace(/\/$/,'')===l.temiz.replace(/\/$/,'')));

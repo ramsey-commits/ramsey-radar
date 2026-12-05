@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.3
+// @version      0.5.4
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -35,7 +35,7 @@
 
 (function () {
   'use strict';
-  const SURUM = '0.5.3';
+  const SURUM = '0.5.4';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -786,7 +786,7 @@
         try { doc = await sayfaGetir(u.href); }
         catch (er) { const g = gomulu(er.message); if (!g) throw er; u = new URL(g); doc = await sayfaGetir(g); }
         /* kısa link (shbd.io, sahibinden.com/s/…): yönlendirmenin sonundaki adresi kullan */
-        const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$/.test(new URL(x).pathname) && P[siteOf(new URL(x).host)];
+        const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$|emlakjet\.com\/ilan\/\d{6,}\/?$/.test(new URL(x).host + new URL(x).pathname) && P[siteOf(new URL(x).host)];
         let son = doc._son || u.href;
         if (!ilanMi(son)) {
           const aday = doc.querySelector('link[rel=canonical]')?.href || doc.querySelector('meta[property="og:url"]')?.content ||
