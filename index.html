@@ -421,7 +421,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.2
+// @version      0.5.3
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -455,7 +455,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
 (function () {
   'use strict';
-  const SURUM = '0.5.2';
+  const SURUM = '0.5.3';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -1199,7 +1199,12 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       const cevap = (o) => document.dispatchEvent(new CustomEvent('arsa-radar-ilan-geldi', { detail: JSON.stringify(o) }));
       try {
         bildir('İlan okunuyor…');
-        let u = new URL(url), doc = await sayfaGetir(u.href);
+        /* adresin içinde (yönlendirme parametresi dahil) bir Sahibinden ilan yolu varsa doğrudan onu kullan */
+        const gomulu = (s) => { let t = String(s || ''); for (let i = 0; i &lt; 3; i++) { try { t = decodeURIComponent(t); } catch (e) { break; } }
+          const m = t.match(/\/ilan\/([a-z0-9.\-]+?-\d{6,})\/detay/i); return m ? 'https://www.sahibinden.com/ilan/' + m[1] + '/detay' : null; };
+        let u = new URL(gomulu(url) || url), doc;
+        try { doc = await sayfaGetir(u.href); }
+        catch (er) { const g = gomulu(er.message); if (!g) throw er; u = new URL(g); doc = await sayfaGetir(g); }
         /* kısa link (shbd.io, sahibinden.com/s/…): yönlendirmenin sonundaki adresi kullan */
         const ilanMi = (x) => /\/ilan\/.+(\/detay|-\d+)\/?$|\/\d+-\d+\/?$/.test(new URL(x).pathname) &amp;&amp; P[siteOf(new URL(x).host)];
         let son = doc._son || u.href;
@@ -1966,6 +1971,9 @@ const slug=s=>(s||'').toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'
 let dmap=null,dlayer=null,sonParsel=null,degerIlan=null;
 /* ilan linkinden doldurma */
 function linkCoz(url){
+  /* uygulama paylaşım/izleme linklerinin içine gömülü ilan adresini çıkar */
+  let t=String(url||'').trim();for(let i=0;i<3;i++){try{t=decodeURIComponent(t)}catch(e){break}}
+  const g=t.match(/\/ilan\/([a-z0-9.\-]+?-\d{6,})\/detay/i);if(g&&!/^https:\/\/www\.sahibinden\.com\/ilan\//.test(url.trim()))url='https://www.sahibinden.com/ilan/'+g[1]+'/detay';
   let u;try{u=new URL(url.trim())}catch(e){return null}
   const h=u.hostname,path=u.pathname;
   const kaynak=/emlakjet/.test(h)?'emlakjet':/hepsiemlak/.test(h)?'hepsiemlak':/sahibinden|shbd\.io/.test(h)?'sahibinden':null;if(!kaynak)return null;
