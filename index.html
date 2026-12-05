@@ -92,6 +92,7 @@ select.btn{padding:0 10px;appearance:auto}
     <button class="btn" id="openFilter" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg><span>Filtre</span></button>
     <button class="btn pri" id="addBtn" type="button" aria-label="Elle ilan ekle">+ İlan</button>
   </div>
+  <button class="btn" id="takipBtn" type="button" hidden style="width:100%;margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Takip edilen aramaları güncelle</span></button>
   <div class="sortrow"><span>Sırala:</span><div class="chips" id="sortChips" role="group" aria-label="Sıralama"></div></div>
   <p class="count" id="count"></p>
 
@@ -228,6 +229,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <ol class="stp">
       <li><b class="t">İlanları topla</b><p>Emlakjet, Hepsiemlak veya Sahibinden'de bir arama listesi aç, <span class="kbd">📥 … ilanı kaydet</span>'e dokun. Sayfadaki tüm ilanlar bir kerede kaydedilir. Sonraki sayfalar için de aynısını yap.</p></li>
       <li><b class="t">İlgini çekenleri ayrıntılı kaydet</b><p>İlanı açıp <span class="kbd">📥 Kaydet</span> veya <span class="kbd">📥 Güncelle</span>'ye bas. Ada/parsel, tapu, imar ve ilan tarihi eklenir; konum ve mesafeler kendiliğinden hesaplanır.</p></li>
+      <li><b class="t">Aramalarını takibe al</b><p>Sahibinden, Emlakjet veya Hepsiemlak'ta aramanı yap (ya da hesabındaki kayıtlı aramayı aç). Sonuç sayfasında <span class="kbd">⋯</span> → <span class="kbd">⭐ Bu aramayı takip et</span> ve bir ad ver. Bundan sonra bu panelde <span class="kbd">Takip edilen aramaları güncelle</span> düğmesi tüm aramaların bütün sayfalarını okur: yeni ilanlar eklenir, fiyat değişimleri kaydedilir, aramadan çıkanlar işaretlenir. m²'si listede olmayan ilanların bilgisi detay sayfasından kendiliğinden tamamlanır. Sahibinden'de site yavaş okunur; birkaç dakika sürebilir, paneli açık tut.</p></li>
       <li><b class="t">Mesafeleri hesaplat</b><p>Toplu kayıttan sonra <span class="kbd">⋯</span> → <span class="kbd">📍 Konum ve mesafeleri hesapla</span>. Bitene kadar sayfayı açık tut.</p></li>
       <li><b class="t">Panele aktar</b><p class="gh-only">Bu paneli Firefox'ta aç: yeni ilanlar kendiliğinden aktarılır. Sitedeyken <span class="kbd">⋯</span> → <span class="kbd">📤 Panele gönder</span> de aynı işi yapar. Başka tarayıcıda açtıysan aşağıdaki yolu kullan.</p><p><span class="kbd">⋯</span> → <span class="kbd">Yeni/değişenleri panele kopyala</span>. Sonra burada <span class="kbd">Veri</span> sekmesindeki kutuya yapıştırıp <span class="kbd">İçe aktar</span>'a dokun.</p></li>
       <li><b class="t">Ne aradığını seç</b><p>İlanlar sekmesinde <span class="kbd">Profil</span> kutusundan Bağ, Yazlık, Yatırım veya Konut seç. Liste bu amaca en uygun arsalara göre sıralanır ve her kartta 100 üzerinden puan çıkar.</p></li>
@@ -264,7 +266,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   <div class="panel faq" id="r-sorun">
     <h2>Sorun çözme</h2>
     <details><summary>Yeşil kaydet butonu çıkmıyor</summary><p>Sayfayı Firefox'ta açtığından emin ol (uygulamada değil). Tampermonkey'de betiğin açık (yeşil) olduğunu kontrol et ve sayfayı yenile.</p></details>
-    <details><summary>“m² yok: ilanı aç” yazıyor</summary><p>Sahibinden listesi m²'yi göstermiyor. O ilanları tek tek açıp “Kaydet”e bas.</p></details>
+    <details><summary>Sahibinden'de bazı ilanların m²'si eksik</summary><p>Sahibinden'in listesi m²'yi göstermiyor; toplayıcı bu ilanları kaydedip detay sayfasından tamamlar. Yarım kaldıysa ⋯ → “🧩 Eksik bilgileri tamamla”. m²'si tamamlanmayan ilan panele aktarılmaz.</p></details>
+    <details><summary>“Robot doğrulaması istedi” uyarısı</summary><p>Site kısa sürede çok sayfa açıldığını fark etmiş. Firefox'ta siteyi açıp doğrulamayı geç, birkaç dakika bekleyip güncellemeyi tekrar başlat. Kaldığı yerden devam eder.</p></details>
     <details><summary>Mesafeler “başarısız” veya “hesaplanamadı”</summary><p>⋯ → “🔌 Bağlantı testi” yap. Mesafe satırlarından en az biri ✅ ise hesaplamayı tekrar başlat. Hepsi ❌ ise birkaç saat sonra dene; harita sunucuları bazen geçici olarak yoğun oluyor.</p></details>
     <details><summary>“Fiyat veya m² okunamadı” uyarısı</summary><p>Site tasarımı değişmiş olabilir. ⋯ → “🐞 Hata kaydını indir” ve dosyayı Claude'a gönder.</p></details>
     <details><summary>Aktardığım ilanlar görünmüyor</summary><p>Veri sekmesinde “Veri durumu” satırındaki sayıya bak. Arama kutusu veya filtre açıksa temizle; “tekrar gizli” yazıyorsa aynı arsanın diğer ilanları gizlenmiştir.</p></details>
@@ -332,7 +335,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.4.3
+// @version      0.5.0
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -353,13 +356,16 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 // @connect      overpass.private.coffee
 // @connect      maps.mail.ru
 // @connect      overpass.osm.ch
+// @connect      www.sahibinden.com
+// @connect      www.emlakjet.com
+// @connect      www.hepsiemlak.com
 // @connect      api.open-meteo.com
 // @run-at       document-idle
 // ==/UserScript==
 
 (function () {
   'use strict';
-  const SURUM = '0.4.3';
+  const SURUM = '0.5.0';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -369,25 +375,6 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const now = () => new Date().toISOString();
   const PANEL_URL = 'https://ramsey-commits.github.io/ramsey-radar/';
-
-  /* ---------- panel sayfası: bekleyen ilanları kendiliğinden aktar ---------- */
-  if (/\.github\.io$/.test(location.hostname)) {
-    const kok = document.documentElement;
-    kok.dataset.arToplayici = SURUM;
-    const gonder = () => {
-      const son = GM_getValue(META, { sonAktarim: null }).sonAktarim;
-      const list = Object.values(GM_getValue(KEY, {})).filter((r) => !son || (r.guncel || '') > son);
-      if (!list.length) return;
-      const once = kok.dataset.arAlindi || '';
-      const paket = JSON.stringify({ uygulama: 'Arsa Radarı Toplayıcı', surum: SURUM, ilanlar: list.map(({ guncel, ...r }) => r) });
-      document.dispatchEvent(new CustomEvent('arsa-radar-ice-aktar', { detail: paket }));
-      setTimeout(() => { if ((kok.dataset.arAlindi || '') !== once) GM_setValue(META, { ...GM_getValue(META, {}), sonAktarim: now() }); }, 1500);
-    };
-    let n = 0;
-    const t = setInterval(() => { if (kok.dataset.arReady === '1') { clearInterval(t); gonder(); } else if (++n > 80) clearInterval(t); }, 250);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden &amp;&amp; kok.dataset.arReady === '1') gonder(); });
-    return;
-  }
 
   /* ---------- metin çözümleyiciler ---------- */
   const T = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -439,8 +426,14 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       su: /kuyu|sulu|şebeke suyu|su mevcut|suyu var/.test(s),
     };
   }
+  /* Ayrıştırıcılar D (belge) ve L (adres) üzerinden çalışır; böylece arka planda indirilen sayfalarda da kullanılabilir. */
+  let D = document, L = location;
+  function belgeIle(doc, url, fn) {
+    const eD = D, eL = L, eC = CUR; D = doc; L = new URL(url); CUR = siteOf(L.host);
+    try { return fn(); } finally { D = eD; L = eL; CUR = eC; }
+  }
   /** Sayfadaki "etiket → değer" çiftleri: dt/dd, role=term/definition, li>strong+span, tr>th+td */
-  function etiketler(root = document) {
+  function etiketler(root = D) {
     const out = {};
     const put = (k, v) => { k = T(k).replace(/:$/, ''); v = T(v); if (k &amp;&amp; v &amp;&amp; k.length &lt; 40 &amp;&amp; !(k in out)) out[k] = v; };
     root.querySelectorAll('dt,[role=term]').forEach((t) => {
@@ -454,59 +447,69 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       if (k &amp;&amp; v &amp;&amp; k !== v &amp;&amp; !k.contains(v)) put(k, v);
     });
     root.querySelectorAll('tr').forEach((tr) => { const c = tr.querySelectorAll('th,td'); if (c.length === 2) put(c[0], c[1]); });
+    /* genel: iki-üç çocuklu satırlarda bilinen etiketler (Sahibinden mobil detay vb.) */
+    root.querySelectorAll('li,div,p,section,a').forEach((el) => {
+      const c = el.children; if (c.length &lt; 2 || c.length > 3) return;
+      const k = T(c[0]).replace(/:$/, ''); if (!k || k.length > 30 || !BILINEN.has(norm(k))) return;
+      put(c[0], c[c.length - 1]);
+    });
     return out;
   }
+  const BILINEN = new Set(['fiyat', 'm2', 'm²', 'metrekare', 'ilantarihi', 'ilanno', 'emlaktipi', 'imardurumu', 'adano', 'parselno', 'paftano', 'tapudurumu', 'kimden', 'm2brüt', 'm2net']);
   const norm = (k) => String(k).toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü²]/g, '');
   const al = (e, ...anahtarlar) => { for (const k of anahtarlar) for (const kk in e) if (norm(kk) === norm(k)) return e[kk]; return ''; };
   function koordinat() {
-    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+    for (const s of D.querySelectorAll('script[type="application/ld+json"]')) {
       try { const j = JSON.parse(s.textContent); const g = (Array.isArray(j) ? j : [j]).map((x) => x.geo || (x.mainEntity &amp;&amp; x.mainEntity.geo)).find(Boolean); if (g &amp;&amp; g.latitude) return [+g.latitude, +g.longitude]; } catch (e) {}
     }
-    const html = document.documentElement.innerHTML.slice(0, 3e6);
+    const html = D.documentElement.innerHTML.slice(0, 3e6);
     const m = html.match(/"lat(?:itude)?"\s*:\s*"?(3[5-9]\.\d{3,}|4[0-2]\.\d{3,})"?\s*,\s*"lo?ng?(?:itude)?"\s*:\s*"?(2[5-9]\.\d{3,}|3\d\.\d{3,}|4[0-5]\.\d{3,})/);
     if (m) return [+m[1], +m[2]];
-    const d = document.querySelector('[data-lat][data-lon],[data-lat][data-lng],[data-latitude]');
+    const d = D.querySelector('[data-lat][data-lon],[data-lat][data-lng],[data-latitude]');
     if (d) return [+(d.dataset.lat || d.dataset.latitude), +(d.dataset.lon || d.dataset.lng || d.dataset.longitude)];
     return [null, null];
   }
 
   /* ---------- site ayrıştırıcıları ---------- */
-  const SITE = /emlakjet/.test(location.host) ? 'emlakjet' : /hepsiemlak/.test(location.host) ? 'hepsiemlak' : 'sahibinden';
+  const PANEL = /\.github\.io$/.test(location.hostname);
+  const siteOf = (host) => (/emlakjet/.test(host) ? 'emlakjet' : /hepsiemlak/.test(host) ? 'hepsiemlak' : /sahibinden/.test(host) ? 'sahibinden' : 'panel');
+  const SITE = siteOf(location.host);
+  let CUR = SITE;
 
   function kayit(o) {
-    return Object.assign({ kaynak: SITE, no: '', url: '', baslik: '', il: '', ilce: '', mah: '', m2: null, fiyat: null, vasif: 'Diğer', tapu: 'Bilinmiyor',
+    return Object.assign({ kaynak: CUR, no: '', url: '', baslik: '', il: '', ilce: '', mah: '', m2: null, fiyat: null, vasif: 'Diğer', tapu: 'Bilinmiyor',
       ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste' }, o);
   }
 
   const P = {
     emlakjet: {
-      detayMi: () => /\/ilan\/.+-\d+\/?$/.test(location.pathname),
-      kaldirildi: () => /yayından kaldırıldı/i.test(T(document.querySelector('main'))),
+      detayMi: () => /\/ilan\/.+-\d+\/?$/.test(L.pathname),
+      kaldirildi: () => /yayından kaldırıldı/i.test(T(D.querySelector('main'))),
       detay() {
-        const no = (location.pathname.match(/-(\d+)\/?$/) || [])[1];
+        const no = (L.pathname.match(/-(\d+)\/?$/) || [])[1];
         const e = etiketler();
-        const h1 = T(document.querySelector('h1'));
-        const tm = document.title.match(/([\d.]+)\s*TL\s*#(\d+)/);
+        const h1 = T(D.querySelector('h1'));
+        const tm = D.title.match(/([\d.]+)\s*TL\s*#(\d+)/);
         let fiyat = tm ? sayi(tm[1]) : null;
-        if (!fiyat) { const p = [...document.querySelectorAll('main *')].find((x) => x.children.length === 0 &amp;&amp; /^[\d.]+\s*₺$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
-        const harita = [...document.querySelectorAll('button,a')].find((b) => /Haritada Gör/i.test(T(b)));
+        if (!fiyat) { const p = [...D.querySelectorAll('main *')].find((x) => x.children.length === 0 &amp;&amp; /^[\d.]+\s*₺$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
+        const harita = [...D.querySelectorAll('button,a')].find((b) => /Haritada Gör/i.test(T(b)));
         let konum = harita ? T(harita).replace(/Haritada Gör/i, '').trim().split(/\s*,\s*/) : [];
-        if (konum.length &lt; 2) { const bc = [...document.querySelectorAll('nav li')].map(T); konum = []; const s = bc.find((x) => /Satılık/.test(x) &amp;&amp; x.split(' ').length > 3); if (s) konum = s.replace(/Satılık.*$/, '').trim().split(' ').reverse(); }
+        if (konum.length &lt; 2) { const bc = [...D.querySelectorAll('nav li')].map(T); konum = []; const s = bc.find((x) => /Satılık/.test(x) &amp;&amp; x.split(' ').length > 3); if (s) konum = s.replace(/Satılık.*$/, '').trim().split(' ').reverse(); }
         const [mah, ilce, il] = konum.length >= 3 ? konum : ['', konum[0] || '', konum[1] || ''];
-        const aciklama = T(document.querySelector('[aria-label="İlan Açıklaması"],section[class*=desc]')) || '';
+        const aciklama = T(D.querySelector('[aria-label="İlan Açıklaması"],section[class*=desc]')) || '';
         const [lat, lon] = koordinat();
-        const sahibi = document.querySelector('a[href*="/emlak-ofisleri/"]') ? 'Emlakçı' : /sahibinden/i.test(h1) ? 'Sahibinden' : '';
-        return kayit({ no: no || al(e, 'İlan Numarası'), url: location.origin + location.pathname, baslik: h1, il, ilce, mah: (mah || '').replace(/\s+(Köyü|Mahallesi)$/i, ''),
+        const sahibi = D.querySelector('a[href*="/emlak-ofisleri/"]') ? 'Emlakçı' : /sahibinden/i.test(h1) ? 'Sahibinden' : '';
+        return kayit({ no: no || al(e, 'İlan Numarası'), url: L.origin + L.pathname, baslik: h1, il, ilce, mah: (mah || '').replace(/\s+(Köyü|Mahallesi)$/i, ''),
           m2: sayi(al(e, 'Metrekare', 'Brüt Metrekare', 'Net Metrekare')), fiyat,
           vasif: vasifBul(al(e, 'İmar Durumu'), al(e, 'Kategori')), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
           ada: al(e, 'Ada'), parsel: al(e, 'Parsel'), lat, lon, kimden: sahibi, ilanT: tarih(al(e, 'İlan Güncelleme Tarihi', 'İlan Tarihi')),
           ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
       },
       kartlar() {
-        const vasif = vasifBul(location.pathname.replace(/-/g, ' '));
-        return [...document.querySelectorAll('article')].map((a) => {
+        const vasif = vasifBul(L.pathname.replace(/-/g, ' '));
+        return [...D.querySelectorAll('article')].map((a) => {
           const link = a.querySelector('a[href*="/ilan/"]'); if (!link) return null;
-          const href = new URL(link.getAttribute('href'), location.origin).href;
+          const href = new URL(link.getAttribute('href'), L.origin).href;
           const no = (href.match(/-(\d+)\/?$/) || [])[1]; if (!no) return null;
           const ps = [...a.querySelectorAll('p')].map(T);
           const loc = ps.find((x) => /^[^\d,]+,\s*[^\d,]+$/.test(x)) || '';
@@ -522,10 +525,10 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
     /* Hepsiemlak: sayfadaki schema.org verisi (RealEstateListing) + etiketler */
     hepsiemlak: {
-      detayMi: () => /\/\d+-\d+\/?$/.test(location.pathname),
-      kaldirildi: () => /yayında değil|yayından kaldırıl|ilan bulunamadı/i.test(T(document.querySelector('main') || document.body).slice(0, 4000)),
+      detayMi: () => /\/\d+-\d+\/?$/.test(L.pathname),
+      kaldirildi: () => /yayında değil|yayından kaldırıl|ilan bulunamadı/i.test(T(D.querySelector('main') || D.body).slice(0, 4000)),
       detay() {
-        const no = (location.pathname.match(/\/(\d+-\d+)\/?$/) || [])[1];
+        const no = (L.pathname.match(/\/(\d+-\d+)\/?$/) || [])[1];
         const ld = heLD().find((x) => (x.url || x['@id'] || '').includes(no));
         const g = genelDetay(no);
         if (!ld) return g;
@@ -537,7 +540,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         const ld = heLD();
         if (ld.length) return ld.map((x) => {
           const r = heKayit(x); if (!r.no) return null;
-          const a = document.querySelector(`a[href*="${r.no}"]`);
+          const a = D.querySelector(`a[href*="${r.no}"]`);
           return { el: a ? (a.closest('li,article,[class*=listing-item],[class*=list-view]') || a.parentElement) : null, r };
         }).filter(Boolean);
         return genelKartlar(/\/\d+-\d+\/?$/);
@@ -545,10 +548,10 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     },
     /* Sahibinden: mobil/masaüstü liste satırları; detayda sayfa izleme verisi + etiketler */
     sahibinden: {
-      detayMi: () => /\/ilan\/.+\/detay/.test(location.pathname),
-      kaldirildi: () => /yayında değildir|yayından kaldırılmış|ilan bulunamadı/i.test(T(document.body).slice(0, 4000)),
+      detayMi: () => /\/ilan\/.+\/detay/.test(L.pathname),
+      kaldirildi: () => /yayında değildir|yayından kaldırılmış|ilan bulunamadı/i.test(T(D.body).slice(0, 4000)),
       detay() {
-        const no = (location.pathname.match(/-(\d+)\/detay/) || [])[1];
+        const no = (L.pathname.match(/-(\d+)\/detay/) || [])[1];
         const ptd = sbTrack();
         const g = genelDetay(no, ptd ? ptd.vars : {});
         if (ptd &amp;&amp; ptd.locations) { const L = ptd.locations.filter((x) => x &amp;&amp; x !== 'Türkiye'); g.il = L[0] || g.il; g.ilce = L[1] || g.ilce; g.mah = (L[3] || L[2] || g.mah || '').replace(/\s+(Köyü|Mah\.?|Mahallesi)$/i, ''); }
@@ -557,7 +560,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         return g;
       },
       kartlar() {
-        return [...document.querySelectorAll('li.search-result-item[data-id], tr.searchResultsItem[data-id]')].map((li) => {
+        return [...D.querySelectorAll('li.search-result-item[data-id], tr.searchResultsItem[data-id]')].map((li) => {
           const no = li.dataset.id, a = li.querySelector('a[href*="/ilan/"]'); if (!no || !a) return null;
           const baslik = T(li.querySelector('.item-title,.classifiedTitle')) || a.getAttribute('title') || '';
           const fiyat = sayi(T(li.querySelector('.item-price,.searchResultsPriceValue,[class*=price]')));
@@ -567,7 +570,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
           const parts = loc.split(/\s*,\s*/);
           const il = parts.length > 1 ? parts[0] : '', ilce = parts.length > 1 ? parts[1] : (loc.split(' ')[0] || '');
           const v = vasifBul(baslik);
-          return { el: li, r: kayit({ no, url: new URL(a.getAttribute('href'), location.origin).href, baslik, il, ilce, m2, fiyat,
+          return { el: li, r: kayit({ no, url: new URL(a.getAttribute('href'), L.origin).href, baslik, il, ilce, m2, fiyat,
             vasif: v !== 'Diğer' ? v : 'Arsa', tapu: tapuBul('', baslik), ...bayraklar(baslik) }) };
         }).filter((x) => x &amp;&amp; x.r.fiyat);
       },
@@ -578,7 +581,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     'turistik-arsa': 'Turizm imarlı', turizm: 'Turizm imarlı', ticari: 'Diğer', sanayi: 'Diğer', 'depo-antrepo': 'Diğer' };
   function heLD() {
     const out = [];
-    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+    for (const s of D.querySelectorAll('script[type="application/ld+json"]')) {
       let j; try { j = JSON.parse(s.textContent); } catch (e) { continue; }
       for (const g of (j['@graph'] || (Array.isArray(j) ? j : [j]))) {
         if (g['@type'] === 'ItemList') (g.itemListElement || []).forEach((it) => it.item &amp;&amp; out.push(it.item));
@@ -588,7 +591,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     return out;
   }
   function heKayit(x) {
-    const url = x.url || x['@id'] || ''; let path = ''; try { path = new URL(url, location.origin).pathname; } catch (e) {}
+    const url = x.url || x['@id'] || ''; let path = ''; try { path = new URL(url, L.origin).pathname; } catch (e) {}
     const no = (path.match(/\/(\d+-\d+)\/?$/) || [])[1] || '';
     const seg = path.split('/')[2] || '';
     const addr = (x.about &amp;&amp; x.about.address &amp;&amp; x.about.address.streetAddress) || '';
@@ -596,12 +599,12 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     const area = ((x.about &amp;&amp; x.about.additionalProperty) || []).find((p) => /alan|m²|metrekare/i.test(p.name || ''));
     const seller = x.offers &amp;&amp; x.offers.seller &amp;&amp; x.offers.seller.name;
     const ad = x.name || '';
-    return kayit({ no, url: url.startsWith('http') ? url : location.origin + path, baslik: ad, il: (il || '').trim(), ilce: (ilce || '').trim(), mah: (mahP || '').trim(),
+    return kayit({ no, url: url.startsWith('http') ? url : L.origin + path, baslik: ad, il: (il || '').trim(), ilce: (ilce || '').trim(), mah: (mahP || '').trim(),
       m2: area ? +area.value : alanBul(ad), fiyat: x.offers ? +x.offers.price : null, vasif: HE_TIP[seg] || vasifBul(seg.replace(/-/g, ' '), ad),
       tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', ...bayraklar(ad) });
   }
   function sbTrack() {
-    const s = document.getElementById('gaPageViewTrackingData'); if (!s) return null;
+    const s = D.getElementById('gaPageViewTrackingData'); if (!s) return null;
     const m = s.textContent.match(/pageTrackData\s*=\s*(\{[\s\S]*\})\s*;/); if (!m) return null;
     try { const j = JSON.parse(m[1]); const vars = {}; (j.customVars || []).forEach((v) => { if (v &amp;&amp; v.name &amp;&amp; v.value != null &amp;&amp; v.value !== '') vars[v.name] = String(v.value); });
       return { vars, locations: j.locations || [], categories: j.categories || [], classified: j.classified || j.gaParisClassified || null }; } catch (e) { return null; }
@@ -609,13 +612,15 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
   function genelDetay(no, ek) {
     const e = Object.assign({}, ek || {}, etiketler());
-    const h1 = T(document.querySelector('h1'));
+    const h1 = T(D.querySelector('h1'));
     let fiyat = sayi(al(e, 'Fiyat'));
-    if (!fiyat) { const p = [...document.querySelectorAll('h3,h2,span,div,p')].find((x) => x.children.length === 0 &amp;&amp; /^[\d.]+\s*(TL|₺)$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
-    const bc = [...document.querySelectorAll('nav li, .breadcrumb li, [class*=breadcrumb] a, h2 a')].map(T).filter((x) => x &amp;&amp; !/satılık|anasayfa|emlak|arsa|tarla/i.test(x));
-    const aciklama = T(document.querySelector('#classifiedDescription,[class*=description],[class*=Description]')) || '';
+    if (!fiyat) { const p = [...D.querySelectorAll('h3,h2,span,div,p')].find((x) => x.children.length === 0 &amp;&amp; /^[\d.]+\s*(TL|₺)$/.test(T(x))); fiyat = p ? sayi(T(p)) : null; }
+    let bc = [...D.querySelectorAll('nav li, .breadcrumb li, [class*=breadcrumb] a, h2 a')].map(T).filter((x) => x &amp;&amp; !/satılık|anasayfa|emlak|arsa|tarla|köyler|mahalleler/i.test(x));
+    const yol = [...D.querySelectorAll('h2,h3,div,span,p,a')].find((x) => x.children.length &lt;= 3 &amp;&amp; /^[A-ZÇĞİÖŞÜ][^/\d]{1,25}\s*\/\s*[^/\d]{2,30}\s*\/\s*[^/\d]{2,45}$/.test(T(x)));
+    if (yol) bc = T(yol).split(/\s*\/\s*/);
+    const aciklama = T(D.querySelector('#classifiedDescription,[class*=description],[class*=Description]')) || '';
     const [lat, lon] = koordinat();
-    return kayit({ no: no || al(e, 'İlan No', 'İlan no', 'İlan Numarası'), url: location.origin + location.pathname, baslik: h1,
+    return kayit({ no: no || al(e, 'İlan No', 'İlan no', 'İlan Numarası'), url: L.origin + L.pathname, baslik: h1,
       il: bc[0] || '', ilce: bc[1] || '', mah: (bc[2] || '').replace(/\s+(Köyü|Mah\.?|Mahallesi)$/i, ''),
       m2: sayi(al(e, 'm²', 'm2', 'Metrekare', 'Brüt / Net M2', 'Brüt m²', 'Net m²', 'Net Alan', 'Alan')) || alanBul(h1), fiyat,
       vasif: vasifBul(al(e, 'İmar Durumu', 'Emlak Tipi', 'Kategori'), h1), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
@@ -624,8 +629,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   }
   function genelKartlar(rx) {
     const seen = new Set();
-    return [...document.querySelectorAll('a[href]')].filter((a) => rx.test(a.getAttribute('href') || '')).map((a) => {
-      const href = new URL(a.getAttribute('href'), location.origin).href;
+    return [...D.querySelectorAll('a[href]')].filter((a) => rx.test(a.getAttribute('href') || '')).map((a) => {
+      const href = new URL(a.getAttribute('href'), L.origin).href;
       if (seen.has(href)) return null; seen.add(href);
       let box = a; for (let i = 0; i &lt; 6 &amp;&amp; box.parentElement &amp;&amp; !/[\d.]+\s*(TL|₺)/.test(T(box)); i++) box = box.parentElement;
       const txt = T(box);
@@ -640,9 +645,11 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   function upsert(list) {
     const d = db(); let yeni = 0, degisen = 0, dusen = 0;
     for (const r of list) {
-      if (!r.no || !(r.fiyat > 0) || !(r.m2 > 0)) continue;
+      if (!r.no || !(r.fiyat > 0)) continue;
       const k = r.kaynak + ':' + r.no, cur = d[k], t = today();
-      if (!cur) { d[k] = { ...r, id: r.kaynak + '-' + r.no, hist: [{ t, fiyat: r.fiyat }], ilk: t, son: t, guncel: now() }; yeni++; continue; }
+      if (!cur) { d[k] = { ...r, id: r.kaynak + '-' + r.no, hist: [{ t, fiyat: r.fiyat }], ilk: t, son: t, guncel: now(), eksik: !(r.m2 > 0) }; if (r.m2 > 0) yeni++; continue; }
+      if (r.m2 > 0 &amp;&amp; cur.eksik) { cur.eksik = false; cur.guncel = now(); if (!(cur.m2 > 0)) yeni++; }
+      if (cur.kalkis) { delete cur.kalkis; cur.guncel = now(); }
       const last = cur.hist[cur.hist.length - 1];
       if (last.fiyat !== r.fiyat) { if (r.fiyat &lt; last.fiyat) dusen++; cur.hist.push({ t, fiyat: r.fiyat }); cur.fiyat = r.fiyat; cur.guncel = now(); degisen++; }
       for (const f of Object.keys(r)) {
@@ -652,6 +659,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         if (typeof v === 'boolean' &amp;&amp; !v &amp;&amp; cur[f]) continue;
         if (cur[f] !== v) { cur[f] = v; if (r.seviye === 'detay') cur.guncel = now(); }
       }
+      if (cur.aktif === false) cur.guncel = now();
       cur.son = t; cur.aktif = true;
     }
     saveDb(d); return { yeni, degisen, dusen };
@@ -798,20 +806,152 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     document.getElementById('ar-menu')?.remove(); document.body.appendChild(m); toast('Test bitti', 1500);
   }
   let cevreCalisiyor = false;
-  async function cevreKuyruk(sadece) {
-    if (cevreCalisiyor) { toast('Hesaplama zaten sürüyor.'); return; }
-    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) &amp;&amp; (!r.cevre || r.cevre.hata || r.cevre.mesafeHata) &amp;&amp; (r.lat || r.ilce));
-    if (!list.length) { if (!sadece) toast('Tüm kayıtların çevre bilgisi hesaplanmış.'); return; }
+  async function cevreKuyruk(sadece, bildir, sessiz) {
+    const B = bildir || toast;
+    if (cevreCalisiyor) { B('Hesaplama zaten sürüyor.'); return; }
+    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) &amp;&amp; (!r.cevre || r.cevre.hata || r.cevre.mesafeHata) &amp;&amp; r.m2 > 0 &amp;&amp; (r.lat || r.ilce));
+    if (!list.length) { if (!sadece &amp;&amp; !sessiz) B('Tüm kayıtların çevre bilgisi hesaplanmış.'); return; }
     cevreCalisiyor = true; let ok = 0, hata = 0, kismi = 0;
     for (const [i, r] of list.entries()) {
-      if (!sadece) toast(`Çevre bilgisi: ${i + 1}/${list.length} · sayfayı kapatma`, 60000);
+      if (!sadece) B(`Çevre bilgisi: ${i + 1}/${list.length} · sayfayı kapatma`, 60000);
       try { const c = await cevreHesapla(r); const d2 = db(), k = r.kaynak + ':' + r.no; if (d2[k]) { d2[k].cevre = c; if (!d2[k].lat &amp;&amp; c.lat) { d2[k].lat = c.lat; d2[k].lon = c.lon; } d2[k].guncel = now(); saveDb(d2); } c.hata ? hata++ : c.mesafeHata ? kismi++ : ok++;
-        if (ok === 0 &amp;&amp; kismi >= 3 &amp;&amp; i === 2) toast(`Mesafe servisine ulaşılamıyor (${sonHata}). Konum ve rakım kaydediliyor; mesafeleri sonra tekrar dene.`, 8000); }
-      catch (e) { hata++; sonHata = e.message; if (/429/.test(e.message)) { toast('Harita servisi yoğun; 1 dakika bekleniyor…', 60000); await bekle(60000); }
-        if (ok === 0 &amp;&amp; hata >= 3) { toast(`İlk 3 ilan da başarısız oldu, durduruldu. Sebep: ${sonHata}. Menüden “Bağlantı testi”ni çalıştırıp sonucu Claude'a yaz.`, 15000); cevreCalisiyor = false; return; } }
+        if (ok === 0 &amp;&amp; kismi >= 3 &amp;&amp; i === 2) B(`Mesafe servisine ulaşılamıyor (${sonHata}). Konum ve rakım kaydediliyor; mesafeleri sonra tekrar dene.`, 8000); }
+      catch (e) { hata++; sonHata = e.message; if (/429/.test(e.message)) { B('Harita servisi yoğun; 1 dakika bekleniyor…', 60000); await bekle(60000); }
+        if (ok === 0 &amp;&amp; hata >= 3) { B(`İlk 3 ilan da başarısız oldu, durduruldu. Sebep: ${sonHata}. Menüden “Bağlantı testi”ni çalıştırıp sonucu Claude'a yaz.`, 15000); cevreCalisiyor = false; return; } }
     }
     cevreCalisiyor = false;
-    toast(`Çevre bilgisi: ${ok} tam${kismi ? `, ${kismi} mesafesiz (sadece konum+rakım)` : ''}${hata ? `, ${hata} başarısız` : ''}${hata || kismi ? ` · son hata: ${sonHata}` : ''}. Panele aktarmayı unutma.`, hata || kismi ? 12000 : 6000);
+    B(`Çevre bilgisi: ${ok} tam${kismi ? `, ${kismi} mesafesiz (sadece konum+rakım)` : ''}${hata ? `, ${hata} başarısız` : ''}${hata || kismi ? ` · son hata: ${sonHata}` : ''}. Panele aktarmayı unutma.`, hata || kismi ? 12000 : 6000);
+  }
+
+  /* ---------- arka plan: sayfa indirme, tüm sayfalar, eksik tamamlama, arama takibi ---------- */
+  const BEKLE_SITE = { sahibinden: [4500, 7500], emlakjet: [1200, 2200], hepsiemlak: [2000, 3500] };
+  const rastgele = ([a, b]) => a + Math.random() * (b - a);
+  class Engel extends Error {}
+  async function sayfaGetir(url) {
+    const site = siteOf(new URL(url).host);
+    await bekle(rastgele(BEKLE_SITE[site] || [1500, 2500]));
+    const t = await istek({ url, timeout: 45000, headers: { Accept: 'text/html,application/xhtml+xml' } });
+    const doc = new DOMParser().parseFromString(t, 'text/html');
+    if (/just a moment|attention required|captcha|robot|güvenlik doğrulaması|olağandışı|erişiminiz engellen/i.test(doc.title || '') || /cf-challenge|g-recaptcha|px-captcha|challenge-platform/.test(t.slice(0, 300000))) {
+      GM_setValue('sonBasarisiz', { url, t: now(), neden: 'doğrulama', html: t.slice(0, 400000) });
+      throw new Engel(`${site} robot doğrulaması istedi. Siteyi Firefox'ta açıp doğrulamayı geç, sonra tekrar dene.`);
+    }
+    return doc;
+  }
+  function sonrakiSayfa(doc, url) {
+    const u = new URL(url);
+    const l = doc.querySelector('link[rel=next]') || doc.querySelector('a[rel=next]') ||
+      [...doc.querySelectorAll('a[href]')].find((a) => /^(sonraki|ileri|›|»)$/i.test(T(a)) || /sonraki|next/i.test((a.getAttribute('aria-label') || '') + ' ' + (a.getAttribute('title') || '')));
+    const h = l &amp;&amp; l.getAttribute('href');
+    return h &amp;&amp; !/^(javascript|#)/i.test(h) ? new URL(h, u.origin).href : null;
+  }
+  function sahibindenUrl(url) { const u = new URL(url); u.hash = ''; if (!u.searchParams.get('pagingSize')) u.searchParams.set('pagingSize', '50'); return u.href; }
+  /** Bir aramanın sayfalarını sırayla indirip okur. tamam: son sayfaya kadar gidildi mi */
+  async function listeTara(url, { maxSayfa = 10, ilk = null, ilerleme } = {}) {
+    const site = siteOf(new URL(url).host);
+    if (site === 'sahibinden') url = sahibindenUrl(url);
+    const hepsi = new Map(); let u = url, sayfa = 0, tamam = false;
+    while (u &amp;&amp; sayfa &lt; maxSayfa) {
+      const doc = sayfa === 0 &amp;&amp; ilk ? ilk : await sayfaGetir(u);
+      const kartlar = belgeIle(doc, u, () => P[site].kartlar());
+      let yeni = 0; for (const k of kartlar) if (!hepsi.has(k.r.no)) { hepsi.set(k.r.no, k.r); yeni++; }
+      sayfa++; if (ilerleme) ilerleme(sayfa, hepsi.size);
+      if (!kartlar.length || !yeni) { tamam = true; break; }
+      let n = sonrakiSayfa(doc, u);
+      if (!n &amp;&amp; site === 'sahibinden') { const x = new URL(u), size = +(x.searchParams.get('pagingSize') || 20); if (kartlar.length >= size) { x.searchParams.set('pagingOffset', String(+(x.searchParams.get('pagingOffset') || 0) + size)); n = x.href; } }
+      if (!n || n === u) { tamam = true; break; }
+      u = n;
+    }
+    return { kayitlar: [...hepsi.values()], tamam, sayfa };
+  }
+  const eksikSay = () => Object.values(db()).filter((r) => r.eksik &amp;&amp; r.aktif !== false).length;
+  /** m²'si listede olmayan ilanların detay sayfalarını indirip tamamlar */
+  async function eksikTamamla({ limit = 40, ilerleme } = {}) {
+    const list = Object.values(db()).filter((r) => r.eksik &amp;&amp; r.url &amp;&amp; r.aktif !== false).slice(0, limit);
+    let ok = 0, hata = 0, kalkan = 0;
+    for (const [i, r] of list.entries()) {
+      if (ilerleme) ilerleme(i + 1, list.length);
+      try {
+        const doc = await sayfaGetir(r.url), site = siteOf(new URL(r.url).host), k = r.kaynak + ':' + r.no;
+        if (belgeIle(doc, r.url, () => P[site].kaldirildi())) { const d2 = db(); if (d2[k]) { d2[k].aktif = false; d2[k].kalkis = 'yayından kalktı'; d2[k].guncel = now(); saveDb(d2); } kalkan++; continue; }
+        const det = belgeIle(doc, r.url, () => P[site].detay());
+        det.no = r.no; det.kaynak = r.kaynak; det.url = r.url;
+        if (det.m2 > 0 &amp;&amp; det.fiyat > 0) { upsert([det]); ok++; }
+        else { hata++; GM_setValue('sonBasarisiz', { url: r.url, t: now(), neden: 'okunamadı', bulunan: belgeIle(doc, r.url, () => etiketler()), html: doc.documentElement.outerHTML.slice(0, 400000) }); }
+      } catch (e) { if (e instanceof Engel) throw e; hata++; sonHata = e.message; }
+    }
+    return { ok, hata, kalkan, kalan: eksikSay() };
+  }
+  const takipler = () => GM_getValue('takip', []);
+  function takipEkle(url, ad) {
+    const t = takipler(), u = url.split('#')[0];
+    if (t.some((x) => x.url === u)) return false;
+    t.push({ url: u, site: siteOf(new URL(u).host), ad: ad || u, eklendi: today(), son: null, nolar: [] }); GM_setValue('takip', t); return true;
+  }
+  let takipCalisiyor = false;
+  async function takipGuncelle(bildir) {
+    if (takipCalisiyor) { bildir('Güncelleme zaten sürüyor.'); return null; }
+    const t = takipler();
+    if (!t.length) { bildir('Takip edilen arama yok. Bir arama sonuç sayfasında ⋯ → “⭐ Bu aramayı takip et”.'); return null; }
+    takipCalisiyor = true; const ozet = [];
+    try {
+      for (const [i, a] of t.entries()) {
+        try {
+          const { kayitlar, tamam, sayfa } = await listeTara(a.url, { maxSayfa: a.site === 'sahibinden' ? 6 : 10, ilerleme: (s, n) => bildir(`Arama ${i + 1}/${t.length} · ${a.ad}: ${s}. sayfa, ${n} ilan`) });
+          const s = upsert(kayitlar), simdi = new Set(kayitlar.map((r) => r.no));
+          const cikan = tamam &amp;&amp; kayitlar.length ? (a.nolar || []).filter((n) => !simdi.has(n)) : [];
+          if (cikan.length) { const d = db(); for (const n of cikan) { const k = a.site + ':' + n; if (d[k] &amp;&amp; d[k].aktif !== false) { d[k].aktif = false; d[k].kalkis = 'aramadan çıktı'; d[k].guncel = now(); } } saveDb(d); }
+          a.nolar = [...new Set([...(tamam ? [] : a.nolar || []), ...simdi])]; a.son = now(); a.sonSayi = kayitlar.length;
+          ozet.push(`${a.ad}: ${kayitlar.length} ilan${tamam ? '' : ` (ilk ${sayfa} sayfa)`}, ${s.yeni} yeni${s.dusen ? `, ${s.dusen} fiyatı düştü` : ''}${cikan.length ? `, ${cikan.length} aramadan çıktı` : ''}`);
+        } catch (e) { ozet.push(`${a.ad}: ${e.message}`); if (e instanceof Engel) break; }
+      }
+      GM_setValue('takip', t);
+      if (eksikSay()) {
+        try { const r = await eksikTamamla({ ilerleme: (i, n) => bildir(`Eksik m² ve parsel bilgisi: ${i}/${n}`) }); ozet.push(`Detaydan tamamlanan: ${r.ok}${r.kalkan ? `, yayından kalkan ${r.kalkan}` : ''}${r.hata ? `, okunamayan ${r.hata}` : ''}${r.kalan ? ` · ${r.kalan} tanesi sonraki güncellemede` : ''}`); }
+        catch (e) { ozet.push(e.message); }
+      }
+      takipCalisiyor = false;
+      await cevreKuyruk(null, bildir, true);
+    } finally { takipCalisiyor = false; }
+    return ozet;
+  }
+  function sonucGoster(baslik, satirlar) {
+    document.getElementById('ar-menu')?.remove();
+    const m = document.createElement('div'); m.id = 'ar-menu';
+    m.innerHTML = `&lt;div class="info">&lt;/div>`; m.firstChild.textContent = baslik;
+    for (const s of satirlar) { const x = document.createElement('div'); x.style.cssText = 'padding:8px 12px;font-size:14px;border-bottom:1px solid #eef2ef'; x.textContent = s; m.appendChild(x); }
+    const k = document.createElement('button'); k.textContent = 'Kapat'; k.onclick = () => m.remove(); m.appendChild(k);
+    document.body.appendChild(m);
+  }
+  async function siteTakipGuncelle() {
+    const bildir = (s) => toast(s + ' · sayfayı kapatma', 120000);
+    const oz = await takipGuncelle(bildir);
+    if (oz) { toast('Güncelleme bitti', 1500); sonucGoster('Takip edilen aramalar güncellendi', [...oz, 'Panele aktarmak için ⋯ → “📤 Panele gönder”.']); sonUrl = ''; calis(); }
+  }
+  async function tumSayfalar() {
+    const bildir = (s) => toast(s + ' · sayfayı kapatma', 120000);
+    try {
+      const { kayitlar, tamam, sayfa } = await listeTara(location.href, { maxSayfa: SITE === 'sahibinden' ? 10 : 20, ilk: SITE === 'sahibinden' &amp;&amp; !/pagingSize=50/.test(location.search) ? null : document, ilerleme: (s, n) => bildir(`${s}. sayfa okundu, ${n} ilan`) });
+      const s = upsert(kayitlar), ek = kayitlar.filter((r) => !(r.m2 > 0)).length;
+      const sat = [`${sayfa} sayfadan ${kayitlar.length} ilan okundu${tamam ? '' : ' (sınıra ulaşıldı)'}`, `${s.yeni} yeni, ${s.degisen} fiyatı değişen`];
+      if (ek) { sat.push(`${ek} ilanın m² bilgisi detaydan tamamlanıyor…`); sonucGoster('Tüm sayfalar kaydedildi', sat); const r = await eksikTamamla({ ilerleme: (i, n) => bildir(`Eksik bilgiler: ${i}/${n}`) }); sat.push(`Tamamlanan: ${r.ok}${r.hata ? `, okunamayan: ${r.hata}` : ''}${r.kalan ? `, kalan: ${r.kalan} (⋯ → “Eksik bilgileri tamamla”)` : ''}`); }
+      toast('Bitti', 1500); sonucGoster('Tüm sayfalar kaydedildi', sat); sonUrl = ''; calis();
+    } catch (e) { toast(e.message, 12000); }
+  }
+  function takipListesi() {
+    document.getElementById('ar-menu')?.remove();
+    const t = takipler(), m = document.createElement('div'); m.id = 'ar-menu';
+    m.innerHTML = `&lt;div class="info">Takip edilen aramalar (${t.length})&lt;/div>`;
+    if (!t.length) { const x = document.createElement('div'); x.style.cssText = 'padding:10px 12px;font-size:14px'; x.textContent = 'Henüz yok. Bir arama sonuç sayfasında ⋯ → “⭐ Bu aramayı takip et”.'; m.appendChild(x); }
+    t.forEach((a, i) => {
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid #eef2ef';
+      const tx = document.createElement('div'); tx.style.cssText = 'flex:1;font-size:14px;min-width:0'; tx.textContent = `${a.ad} · ${a.site}${a.son ? ` · son: ${a.son.slice(0, 10)}, ${a.sonSayi} ilan` : ' · henüz güncellenmedi'}`;
+      const sil = document.createElement('button'); sil.textContent = 'Sil'; sil.style.cssText = 'width:auto;flex:none;color:#b42318';
+      sil.onclick = () => { const t2 = takipler(); t2.splice(i, 1); GM_setValue('takip', t2); takipListesi(); };
+      row.append(tx, sil); m.appendChild(row);
+    });
+    const k = document.createElement('button'); k.textContent = 'Kapat'; k.onclick = () => m.remove(); m.appendChild(k);
+    document.body.appendChild(m);
   }
 
   /* ---------- arayüz ---------- */
@@ -842,7 +982,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
   function aktarimListesi(hepsi) {
     const d = db(), son = meta().sonAktarim;
-    return Object.values(d).filter((r) => hepsi || !son || (r.guncel || '') > son);
+    return Object.values(d).filter((r) => r.m2 > 0 &amp;&amp; (hepsi || !son || (r.guncel || '') > son));
   }
   function panelePaket(list) { return JSON.stringify({ uygulama: 'Arsa Radarı Toplayıcı', surum: SURUM, tarih: today(), ilanlar: list.map(({ guncel, ...r }) => r) }); }
   function kopyala(hepsi) {
@@ -856,7 +996,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     const e = etiketler();
     const ozet = { arac: 'Arsa Radarı Toplayıcı ' + SURUM, site: SITE, url: location.href, baslik: document.title, tarih: now(),
       detayMi: P[SITE].detayMi(), bulunanEtiketler: e, ayrisan: P[SITE].detayMi() ? P[SITE].detay() : P[SITE].kartlar().slice(0, 5).map((x) => x.r),
-      html: document.documentElement.outerHTML };
+      html: document.documentElement.outerHTML, sonBasarisizArkaPlanSayfasi: GM_getValue('sonBasarisiz', null) };
     const blob = new Blob([JSON.stringify(ozet, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `arsa-radar-hata-${SITE}-${Date.now()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
@@ -870,6 +1010,18 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     m.innerHTML = `&lt;div class="info">Arsa Radarı ${SURUM} · ${n} kayıtlı ilan · ${bekleyen} aktarılmayı bekliyor&lt;/div>`;
     const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); };
     btn('📤 Panele gönder (paneli açar)', () => { window.open(PANEL_URL, '_blank'); });
+    const listeMi = !P[SITE].detayMi() &amp;&amp; P[SITE].kartlar().length > 0, tk = takipler(), takipte = tk.some((x) => x.url === location.href.split('#')[0]);
+    if (listeMi) {
+      btn('📄 Bu aramanın tüm sayfalarını kaydet', tumSayfalar);
+      btn(takipte ? '⭐ Bu arama takipte' : '⭐ Bu aramayı takip et', () => {
+        if (takipte) { takipListesi(); return; }
+        const ad = (window.prompt('Bu aramaya bir ad ver (örnek: Avanos tarlalar):', T(document.querySelector('h1')) || document.title.split('|')[0].trim()) || '').trim();
+        if (!ad) return; takipEkle(location.href, ad); toast(`“${ad}” takibe alındı. ⋯ → “🔄 Takip edilen aramaları güncelle” ile güncellenir.`, 6000);
+      });
+    }
+    btn(`🔄 Takip edilen aramaları güncelle (${tk.length})`, siteTakipGuncelle);
+    const ek = eksikSay(); if (ek) btn(`🧩 Eksik bilgileri tamamla (${ek})`, async () => { try { const r = await eksikTamamla({ ilerleme: (i, n) => toast(`Eksik bilgiler: ${i}/${n} · sayfayı kapatma`, 120000) }); toast(`${r.ok} tamamlandı${r.hata ? `, ${r.hata} okunamadı` : ''}${r.kalan ? `, ${r.kalan} kaldı` : ''}`, 8000); sonUrl = ''; calis(); } catch (e) { toast(e.message, 12000); } });
+    btn('⭐ Takip listesi', takipListesi);
     btn('📋 Yeni/değişenleri panele kopyala', () => kopyala(false));
     btn('📋 Tümünü kopyala', () => kopyala(true));
     const bek = Object.values(d).filter((r) => !r.cevre || r.cevre.hata).length;
@@ -921,20 +1073,46 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     const tum = p.kartlar(), kartlar = tum.filter((k) => k.r.m2 > 0), eksik = tum.length - kartlar.length;
     const d = db();
     for (const k of tum) { if (!k.el) continue; const rz = rozet(d[k.r.kaynak + ':' + k.r.no]); if (rz) { const h = k.el.querySelector('h2,h3,.item-title') || k.el.firstElementChild; (h || k.el).insertAdjacentElement('afterend', rz); } }
-    const eksikNot = eksik ? ` ${eksik} ilanda m² yazmıyor; onları ilanı açıp “Kaydet” ile ekleyebilirsin.` : '';
-    if (kartlar.length) {
-      fab(`📥 ${kartlar.length} ilanı kaydet`, () => { const s = upsert(kartlar.map((k) => k.r)); toast(`${s.yeni} yeni, ${s.degisen} fiyatı değişen${s.dusen ? `, ${s.dusen} düşen` : ''} ilan kaydedildi.${eksikNot}`, eksik ? 6000 : 3200); sonUrl = ''; calis(); });
-    } else if (eksik) {
-      fab('m² yok: ilanı aç', () => toast(`Bu listedeki ${eksik} ilanın hiçbirinde m² yazmıyor. İlgilendiğin ilanı açıp “Kaydet”e bas.`, 6000));
+    if (tum.length) {
+      fab(`📥 ${tum.length} ilanı kaydet`, async () => {
+        const s = upsert(tum.map((k) => k.r)); sonUrl = ''; calis();
+        if (!eksik) { toast(`${s.yeni} yeni, ${s.degisen} fiyatı değişen${s.dusen ? `, ${s.dusen} düşen` : ''} ilan kaydedildi.`); return; }
+        toast(`${tum.length} ilan kaydedildi. ${eksik} ilanın m² bilgisi detaydan tamamlanıyor…`, 5000);
+        try { const r = await eksikTamamla({ ilerleme: (i, n) => toast(`m² tamamlanıyor: ${i}/${n} · sayfayı kapatma`, 120000) }); toast(`Tamamlandı: ${r.ok}${r.hata ? `, okunamayan ${r.hata}` : ''}${r.kalkan ? `, yayından kalkmış ${r.kalkan}` : ''}.`, 8000); sonUrl = ''; calis(); }
+        catch (e) { toast(e.message, 12000); }
+      });
     } else {
       fab('Arsa Radarı', menuAc);
     }
   }
-  calis();
-  // Tek sayfa uygulamalarda (Emlakjet) sayfa değişimini ve geç yüklenen listeleri izle
-  setInterval(calis, 1500);
-  let mo = null; mo = new MutationObserver(() => { clearTimeout(mo.h); mo.h = setTimeout(() => { if (!P[SITE].detayMi()) { const n = P[SITE].kartlar().length; const f = document.querySelector('#ar-fab button'); if (f &amp;&amp; n &amp;&amp; !f.textContent.includes(String(n))) { sonUrl = ''; calis(); } } }, 800); });
-  mo.observe(document.body, { childList: true, subtree: true });
+  /* ---------- panel sayfası: bekleyen ilanları aktar, panelden gelen güncelleme isteğini çalıştır ---------- */
+  function panelModu() {
+    const kok = document.documentElement;
+    kok.dataset.arToplayici = SURUM; kok.dataset.arTakip = String(takipler().length);
+    const bildir = (m) => document.dispatchEvent(new CustomEvent('arsa-radar-durum', { detail: String(m) }));
+    const gonder = () => {
+      const list = aktarimListesi(false); if (!list.length) return;
+      const once = kok.dataset.arAlindi || '';
+      document.dispatchEvent(new CustomEvent('arsa-radar-ice-aktar', { detail: panelePaket(list) }));
+      setTimeout(() => { if ((kok.dataset.arAlindi || '') !== once) GM_setValue(META, { ...meta(), sonAktarim: now() }); }, 1500);
+    };
+    let n = 0;
+    const t = setInterval(() => { if (kok.dataset.arReady === '1') { clearInterval(t); gonder(); } else if (++n > 80) clearInterval(t); }, 250);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden &amp;&amp; kok.dataset.arReady === '1') gonder(); });
+    document.addEventListener('arsa-radar-takip-guncelle', async () => {
+      try { const oz = await takipGuncelle(bildir); if (oz) bildir('BİTTİ|' + oz.join('\n')); gonder(); }
+      catch (e) { bildir('Hata: ' + e.message); }
+      finally { kok.dataset.arTakip = String(takipler().length); }
+    });
+  }
+  if (PANEL) panelModu();
+  else {
+    calis();
+    // Tek sayfa uygulamalarda (Emlakjet) sayfa değişimini ve geç yüklenen listeleri izle
+    setInterval(calis, 1500);
+    let mo = null; mo = new MutationObserver(() => { clearTimeout(mo.h); mo.h = setTimeout(() => { if (!P[SITE].detayMi()) { const n = P[SITE].kartlar().length; const f = document.querySelector('#ar-fab button'); if (f &amp;&amp; n &amp;&amp; !f.textContent.includes(String(n))) { sonUrl = ''; calis(); } } }, 800); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
 })();
 </script>
 <nav class="nav" aria-label="Bölümler">
@@ -1261,7 +1439,8 @@ function card(r){
   if(d)tags.push(`<span class="tag drop">Fiyatı %${(d*100).toFixed(1)} düştü</span>`);
   if(r.pazarlik)tags.push('<span class="tag st">Pazarlığa açık</span>');
   if(r.grupN>1)tags.push(`<span class="tag${r.temsil?' drop':''}">${r.temsil?`${r.grupN} sitede ilanı var`:'Aynı arsanın başka ilanı'}</span>`);
-  if(!r.aktif)tags.push('<span class="tag warn">Yayından kalkmış</span>');
+  if(!r.aktif)tags.push(`<span class="tag warn">${r.kalkis==='aramadan çıktı'?'Aramadan çıktı, satılmış olabilir':'Yayından kalkmış'}</span>`);
+  if(!r.ornek&&r.ilk&&gunOnce(r.ilk)!=null&&gunOnce(r.ilk)<=3)tags.unshift('<span class="tag drop">Yeni</span>');
   if(r.ada&&r.parsel)tags.push(`<span class="tag">Ada ${esc(r.ada)} / Parsel ${esc(r.parsel)}</span>`);
   if(r.aykiri)tags.push('<span class="tag warn">Fiyat şüpheli, kontrol et</span>');
   if(r.durum!=='Yeni')tags.push(`<span class="tag st">${esc(r.durum)}</span>`);
@@ -1431,7 +1610,8 @@ function merge(list,src){
     if(cur){
       const last=cur.hist[cur.hist.length-1];
       if(!last||last.fiyat!==+x.fiyat){if(last&&+x.fiyat<last.fiyat)dusen++;cur.hist.push({t,fiyat:+x.fiyat});cur.fiyat=+x.fiyat}
-      for(const f of ['url','baslik','vasif','tapu','ada','parsel','lat','lon','kimden','ilanT','mah','il','ilce','cevre'])if(x[f]!=null&&x[f]!==''&&!(f==='tapu'&&x[f]==='Bilinmiyor')&&!(f==='vasif'&&x[f]==='Diğer'))cur[f]=x[f];
+      if(x.aktif!==false)delete cur.kalkis;
+      for(const f of ['url','baslik','vasif','tapu','ada','parsel','lat','lon','kimden','ilanT','mah','il','ilce','cevre','kalkis'])if(x[f]!=null&&x[f]!==''&&!(f==='tapu'&&x[f]==='Bilinmiyor')&&!(f==='vasif'&&x[f]==='Diğer'))cur[f]=x[f];
       for(const f of ['yol','elektrik','su'])if(x[f]===true)cur[f]=true;
       if(x.seviye==='detay')cur.seviye='detay';cur.ornek=false;cur.son=t;cur.aktif=x.aktif!==false;guncel++;
     }else{
@@ -1496,6 +1676,21 @@ $('#loadSample').onclick=()=>{const s=buildSample();const ids=new Set(state.map(
 $('#dropSample').onclick=()=>{const n=state.filter(r=>r.ornek).length;if(!n)return toast('Örnek veri yok');askConfirm(`${n} örnek ilan kaldırılsın mı? Toplayıcıdan gelenler kalır.`,'Kaldır',()=>{state=state.filter(r=>!r.ornek);save();render();toast(`${n} örnek ilan kaldırıldı`)})};
 $('#wipe').onclick=()=>askConfirm('Tüm ilanlar silinsin mi? Önce yedek almanı öneririm.','Hepsini sil',()=>{state=[];save();render();toast('Tümü silindi')});
 
+/* ---------- arama takibi (toplayıcı panel sayfasında çalışır) ---------- */
+let takipSuruyor=false;
+$('#takipBtn').onclick=()=>{
+  if(takipSuruyor)return toast('Güncelleme sürüyor…');
+  if(!+(document.documentElement.dataset.arTakip||0)){openSheet(`<div class="sh-head"><h2>Takip edilen arama yok</h2><button class="x" data-close aria-label="Kapat">×</button></div><p>Firefox'ta Sahibinden, Emlakjet veya Hepsiemlak'ta bir arama yap (ya da hesabındaki kayıtlı aramayı aç). Sonuç sayfasında sarı <b>⋯</b> → <b>⭐ Bu aramayı takip et</b>. Sonra bu düğmeyle hepsini tek seferde güncelleyebilirsin.</p>`);return}
+  takipSuruyor=true;$('#takipBtn span').textContent='Güncelleniyor…';
+  document.dispatchEvent(new CustomEvent('arsa-radar-takip-guncelle'));
+};
+document.addEventListener('arsa-radar-durum',e=>{
+  const m=String(e.detail||'');
+  if(m.startsWith('BİTTİ|')||m.startsWith('Hata:')){takipSuruyor=false;$('#takipBtn span').textContent=`Takip edilen aramaları güncelle (${document.documentElement.dataset.arTakip||0})`;$('#toast').hidden=true;
+    const rows=m.startsWith('BİTTİ|')?m.slice(6).split('\n'):[m];
+    openSheet(`<div class="sh-head"><h2>Aramalar güncellendi</h2><button class="x" data-close aria-label="Kapat">×</button></div><ul class="steps">${rows.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="mute" style="font-size:13.5px">Yeni ilanlar “Yeni” etiketiyle, aramadan çıkanlar “Aramadan çıktı” etiketiyle gösterilir. Sıralamada “Yeni”yi seçebilirsin.</p><div class="row"><button class="btn pri" data-close>Tamam</button></div>`);return}
+  const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,60000);
+});
 /* ---------- renk düzeni ---------- */
 const THEMES=[['auto','Otomatik','<circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'],['light','Açık','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],['dark','Koyu','<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>']];
 let tema=(()=>{try{return localStorage.getItem('ar-tema')||'auto'}catch(e){return 'auto'}})();
@@ -1514,6 +1709,7 @@ temaUygula();
 (async()=>{const v=await load();state=Array.isArray(v)?v:(GH?[]:buildSample());if(!Array.isArray(v))save();render();
   hazir=true;document.documentElement.dataset.arReady='1';while(kuyruk.length)gelen(kuyruk.shift());
   if(GH){$('#mapLimit').hidden=true}
+  setTimeout(()=>{const n=document.documentElement.dataset.arTakip;if(document.documentElement.dataset.arToplayici){const b=$('#takipBtn');b.hidden=false;b.querySelector('span').textContent=`Takip edilen aramaları güncelle (${n||0})`}},1600);
   setTimeout(()=>{const v=document.documentElement.dataset.arToplayici;const el=$('#tpDurum');if(el)el.innerHTML=v?`<b style="color:var(--good)">✓ Toplayıcı bağlı (${esc(v)})</b>: bu panel Firefox\'ta açıkken yeni ilanlar kendiliğinden aktarılır.`:GH?'Toplayıcı bu tarayıcıda görünmüyor. Paneli Tampermonkey kurulu Firefox\'ta açarsan aktarım kendiliğinden olur; diğer tarayıcılarda aşağıdaki kutuyu kullan.':''},1500);
 })();
 }
