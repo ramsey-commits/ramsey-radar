@@ -63,6 +63,7 @@ button{cursor:pointer}
 
 <style>
 main{max-width:860px;margin:0 auto;padding:14px max(3vw,12px)}
+[hidden]{display:none!important}
 .view[hidden]{display:none}
 html:not(.gh) .gh-only{display:none}html.gh .nogh{display:none}
 .bar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
@@ -1910,7 +1911,7 @@ function degerle(p){
   const satir=secim.map(x=>{const t=tlm2(x.r),adj=fz?t*Math.pow(p.m2/x.r.m2,fz.b):t,eski=x.r.ilanT&&gunOnce(x.r.ilanT)>365;
     const w=1/(1+x.d/2)*(eski?0.7:1)*(x.r.aktif===false?0.8:1)*(x.r.ornek?0.5:1);return {...x,t,adj,w}}).sort((a,b)=>a.d-b.d);
   const v=satir.map(s=>s.adj),w=satir.map(s=>s.w);
-  const orta=wq(v,w,.5),alt=wq(v,w,.25),ust=wq(v,w,.75);
+  const orta=wq(v,w,.5),az=v.length<5,alt=az?Math.min(...v):wq(v,w,.25),ust=az?Math.max(...v):wq(v,w,.75);
   const yakin=satir.filter(s=>s.d<=5).length,n=satir.length;
   const guven=n>=10&&yakin>=4?'yüksek':n>=5?'orta':'düşük';
   return {orta,alt,ust,n,yakin,guven,kapsam,fz,satir,R,ornekVar:satir.some(s=>s.r.ornek)};
@@ -1943,7 +1944,7 @@ async function degerHesapla(){
     <div class="sub2">${esc(ad)} · ${m2f(p.m2)} · ${esc(p.vasif||'nitelik belirtilmedi')}</div>
     <div class="big2 num">${tlk(deger)}</div>
     <div class="sub2">tahmini ilan değeri · ${Math.round(s.orta).toLocaleString('tr-TR')} ₺/m² · güven ${s.guven}</div>
-    <div class="rng"><div><b class="num">${tlk(s.alt*p.m2)}</b><span>alt (ucuz ilanlar)</span></div><div><b class="num">${tlk(deger)}</b><span>orta</span></div><div><b class="num">${tlk(s.ust*p.m2)}</b><span>üst (pahalı ilanlar)</span></div></div>
+    <div class="rng"><div><b class="num">${tlk(s.alt*p.m2)}</b><span>${s.n<5?'en düşük emsal':'alt çeyrek'}</span></div><div><b class="num">${tlk(deger)}</b><span>ağırlıklı orta</span></div><div><b class="num">${tlk(s.ust*p.m2)}</b><span>${s.n<5?'en yüksek emsal':'üst çeyrek'}</span></div></div>
     ${hisseNot}
   </div>
   <div class="panel"><h2>Nasıl hesaplandı</h2><p style="margin:4px 0">${s.n} emsal ilan (${s.kapsam}${s.yakin?`, ${s.yakin} tanesi 5 km içinde`:''}). Yakın ilanlar daha çok, uzak ve eski ilanlar daha az sayıldı. ${s.fz?`Büyüklük farkı düzeltildi: bu bölgede parsel 2 katına çıkınca m² fiyatı ortalama %${Math.abs(Math.round((2**s.fz.b-1)*100))} ${s.fz.b<0?'düşüyor':'artıyor'}.`:'Büyüklük düzeltmesi için yeterli veri yok; m² fiyatları doğrudan kullanıldı.'}</p>
