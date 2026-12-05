@@ -182,6 +182,47 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   </div>
 </section>
 
+<section class="view" id="v-deger" hidden>
+<style>
+.dform .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.dform .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.est{background:var(--band);color:var(--band-ink);border-radius:18px;padding:16px;margin-bottom:12px}
+.est .big2{font-size:clamp(28px,8vw,40px);font-weight:800;line-height:1.05;margin:4px 0}
+.est .sub2{color:var(--band-mute);font-size:14px}
+.est .rng{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.est .rng div{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
+.est .rng b{display:block;font-size:16px}.est .rng span{font-size:12px;color:var(--band-mute)}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.comp .d{font-size:12.5px;color:var(--mute)}
+.parsel-li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+</style>
+  <div class="panel" id="parselListe" hidden>
+    <h2>Arsalarım</h2>
+    <div id="parseller"></div>
+  </div>
+  <div class="panel dform">
+    <h2>Arsa değerle</h2>
+    <p class="mute" style="margin:2px 0 10px">Arsanın bilgilerini gir; topladığın ilanlar arasından yakındaki benzerlerini bulup tahmini bedeli hesaplayayım.</p>
+    <div class="grid3">
+      <div class="f"><label for="d_il">İl</label><input id="d_il" value="Nevşehir"></div>
+      <div class="f"><label for="d_ilce">İlçe</label><input id="d_ilce" placeholder="Ürgüp"></div>
+      <div class="f"><label for="d_mah">Mahalle / köy</label><input id="d_mah" placeholder="Sofular"></div>
+      <div class="f"><label for="d_ada">Ada</label><input id="d_ada" inputmode="numeric"></div>
+      <div class="f"><label for="d_parsel">Parsel</label><input id="d_parsel" inputmode="numeric"></div>
+      <div class="f"><label for="d_m2">Alan (m²)</label><input id="d_m2" inputmode="numeric" placeholder="TKGM'den"></div>
+      <div class="f"><label for="d_vasif">Nitelik</label><select id="d_vasif"><option value="">Bilmiyorum</option><option>Tarla</option><option>Bağ</option><option>Bahçe</option><option>Arsa</option><option>Konut imarlı</option><option>Turizm imarlı</option></select></div>
+      <div class="f"><label for="d_r">Arama yarıçapı</label><select id="d_r"><option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="40">40 km</option></select></div>
+      <div class="f"><label for="d_tapu">Tapu</label><select id="d_tapu"><option>Müstakil</option><option>Hisseli</option></select></div>
+      <div class="f full" style="grid-column:1/-1"><label for="d_koord">Konum (isteğe bağlı): koordinat ya da Google Haritalar linki</label><input id="d_koord" placeholder="38.6312, 34.9123 — boş bırakırsan köy merkezi kullanılır"></div>
+    </div>
+    <div class="row">
+      <button class="btn pri" id="d_hesap" type="button">Değerle</button>
+      <a class="btn" id="d_tkgm" href="https://parselsorgu.tkgm.gov.tr/" target="_blank" rel="noopener">TKGM'de alanı bul ↗</a>
+    </div>
+    <p class="mute" style="font-size:13px">TKGM butonu ada ve parseli panoya kopyalar; TKGM'de İdari sekmesinde il, ilçe, mahalleyi seçip yapıştır. Çıkan <b>Yüzölçümü</b> ve <b>Nitelik</b> değerlerini buraya yaz. Haritada parsele uzun basıp çıkan koordinatı da “Konum” alanına yapıştırabilirsin.</p>
+  </div>
+  <div id="degerSonuc"></div>
+</section>
 <section class="view" id="v-help" hidden>
 <style>
 .hero{background:var(--soft);border-radius:18px;padding:16px;margin-bottom:12px}
@@ -211,7 +252,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <p class="mute">Arsa Radarı iki parçadan oluşur: telefonundaki Firefox'ta çalışan <b>Toplayıcı</b> ilanları sitelerden kaydeder, bu <b>Panel</b> onları karşılaştırır ve en uygun olanları öne çıkarır.</p>
     <div class="flow"><div><b>1</b>Sitede gez</div><div><b>2</b>Kaydet</div><div><b>3</b>Panele aktar</div><div><b>4</b>Karşılaştır</div></div>
   </div>
-  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a class="gh-only" href="#r-esitle">Eşitleme</a><a href="#r-sorun">Sorun çözme</a></nav>
+  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-deger">Değerleme</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a class="gh-only" href="#r-esitle">Eşitleme</a><a href="#r-sorun">Sorun çözme</a></nav>
 
   <div class="panel" id="r-kurulum">
     <h2>İlk kurulum <span class="mute" style="font-size:14px;font-weight:500">· bir kez, 5 dakika</span></h2>
@@ -237,6 +278,18 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       <li><b class="t">Adayı incele</b><p>Karta dokun: beklenen fiyat, aynı arsanın diğer ilanları, fiyat geçmişi, çevre bilgisi ve TKGM sorgusu orada. Durumu (Arandı, Görüldü, Teklif…) ve notlarını kaydet.</p></li>
       <li><b class="t">Yedek al</b><p>Haftada bir <span class="kbd">Veri</span> → <span class="kbd">Yedeği indir</span>.</p></li>
     </ol>
+  </div>
+
+  <div class="panel" id="r-deger">
+    <h2>Arsa değerleme</h2>
+    <ol class="stp">
+      <li><b class="t">Bilgileri gir</b><p><span class="kbd">Değerle</span> sekmesinde il, ilçe, köy, ada ve parseli yaz.</p></li>
+      <li><b class="t">Alanı TKGM'den al</b><p><span class="kbd">TKGM'de alanı bul</span> ada/parseli kopyalar. TKGM'de İdari sekmesinde il, ilçe, mahalleyi seç, ada ve parseli gir. Çıkan <b>Yüzölçümü</b>nü “Alan” kutusuna, <b>Nitelik</b>i (tarla, bağ…) “Nitelik”e yaz.</p></li>
+      <li><b class="t">Konumu ekle (önerilir)</b><p>TKGM'de ya da Google Haritalar'da parsele uzun bas, çıkan koordinatı (örneğin 38.6312, 34.9123) veya Google Haritalar linkini “Konum”a yapıştır. Boş bırakırsan köy merkezi kullanılır, tahmin daha kaba olur.</p></li>
+      <li><b class="t">Değerle</b><p>Panel topladığın ilanlar arasından yakındaki benzerleri seçer; yakın ve yeni ilanlara daha çok ağırlık verir, büyüklük farkını düzeltir. Sonuçta tahmini değer, alt-üst aralık, emsal listesi ve harita çıkar.</p></li>
+      <li><b class="t">Kaydet ve izle</b><p><span class="kbd">Arsalarıma kaydet</span> ile listeye ekle. Bölgeden yeni ilan topladıkça <span class="kbd">Yeniden değerle</span> ile tahmin güncellenir.</p></li>
+    </ol>
+    <p class="mute" style="font-size:13.5px">Tahmin <b>ilan fiyatlarına</b> dayanır; gerçek satışlar çoğu zaman pazarlıkla daha düşük kapanır. İmar, yol, su, eğim ve hisse durumu değeri değiştirir. Resmi değer için lisanslı ekspertiz gerekir.</p>
   </div>
 
   <div class="panel" id="r-okuma">
@@ -332,8 +385,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 </main>
 
 <style>
-.nav{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -2px 12px rgba(0,0,0,.06);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.nav button{height:58px;border:0;background:none;border-radius:14px;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.nav{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 -2px 12px rgba(0,0,0,.06);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav button{height:58px;border:0;background:none;border-radius:14px;font-size:11.5px;padding:0;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .nav button[aria-current=page]{color:var(--brand);background:var(--soft)}
 .sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,15,12,.5)}
 .sheet[hidden]{display:none}
@@ -1146,6 +1199,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <nav class="nav" aria-label="Bölümler">
   <button type="button" data-v="list" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>İlanlar</span></button>
   <button type="button" data-v="map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Harita</span></button>
+  <button type="button" data-v="deger"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/></svg><span>Değerle</span></button>
   <button type="button" data-v="region"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Bölge</span></button>
   <button type="button" data-v="help"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span>Rehber</span></button>
   <button type="button" data-v="data"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Veri</span></button>
@@ -1817,6 +1871,117 @@ document.addEventListener('arsa-radar-durum',e=>{
 $('#syncBagla').onclick=syncBaglan;$('#syncSimdi').onclick=()=>esitle(true);
 $('#syncKes').onclick=()=>askConfirm('Eşitleme kapatılsın mı? Bu cihazdaki veri kalır; anahtar bu cihazdan silinir.','Kapat',()=>{syncCfg=null;syncKaydet();syncUI();toast('Eşitleme kapatıldı')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncCfg&&hazir)esitle(false)});
+/* ---------- arsa değerleme ---------- */
+const hav=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b.lat-a.lat),dn=t(b.lon-a.lon),s=Math.sin(dl/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+function wq(vals,ws,p){const a=vals.map((v,i)=>[v,ws[i]]).sort((x,y)=>x[0]-y[0]),tot=a.reduce((s,x)=>s+x[1],0);let c=0;for(const [v,w] of a){c+=w;if(c>=p*tot)return v}return a.length?a[a.length-1][0]:null}
+function koordCoz(s){
+  s=(s||'').trim();if(!s)return null;
+  let m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|mlat)=(-?\d+\.\d+)(?:,|%2C|&mlon=)(-?\d+\.\d+)/)||s.match(/(-?\d{2}\.\d{3,})\s*[,;\s]\s*(-?\d{2}\.\d{3,})/);
+  if(!m)return null;const lat=+m[1],lon=+m[2];return lat>35&&lat<43&&lon>25&&lon<45?{lat,lon}:null;
+}
+const geoOnb={};
+async function geokodPanel(il,ilce,mah){
+  const qs=[mah&&`${mah}, ${ilce}, ${il}`,ilce&&`${ilce}, ${il}`].filter(Boolean);
+  for(const q of qs){
+    if(geoOnb[q])return geoOnb[q];
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&accept-language=tr&q='+encodeURIComponent(q));const j=(await r.json())[0];
+      if(j){const v={lat:+j.lat,lon:+j.lon,kes:q.startsWith(mah||'\u0000')?'köy':'ilçe'};geoOnb[q]=v;return v}}catch(e){}
+    try{const r=await fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q+', Türkiye'));const f=((await r.json()).features||[]).find(x=>x.properties&&x.properties.countrycode==='TR');
+      if(f){const v={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],kes:q.startsWith(mah||'\u0000')?'köy':'ilçe'};geoOnb[q]=v;return v}}catch(e){}
+  }
+  return null;
+}
+const konumOf=r=>r.lat&&r.lon?{lat:+r.lat,lon:+r.lon,kes:'ilan'}:r.cevre&&r.cevre.lat?{lat:+r.cevre.lat,lon:+r.cevre.lon,kes:r.cevre.kesinlik||'köy'}:null;
+/** Emsal seçimi ve tahmin: mesafe ağırlıklı, büyüklük düzeltmeli, ilan fiyatlarına göre */
+function degerle(p){
+  const g=p.vasif?VG(p.vasif):null,m=yer(p.mah),ilce=yer(p.ilce);
+  const aday=state.filter(r=>r.temsil!==false&&r.m2>0&&r.fiyat>0&&r.tapu!=='Hisseli'&&!r.aykiri&&!r.ornek&&(!g||VG(r.vasif)===g));
+  const ornekli=state.filter(r=>r.ornek&&r.m2>0&&(!g||VG(r.vasif)===g)&&r.tapu!=='Hisseli'&&!r.aykiri);
+  const havuz=aday.length>=3?aday:aday.concat(ornekli);
+  const liste=havuz.map(r=>{const k=konumOf(r);let d=null;
+    if(k&&p.konum)d=hav(p.konum,k);else if(m&&yer(r.mah)===m&&yer(r.ilce)===ilce)d=0.5;
+    return {r,d,ayniKoy:!!m&&yer(r.mah)===m,ayniIlce:yer(r.ilce)===ilce}});
+  let R=p.r,secim=[];
+  for(const rr of [R,R*2,R*4,80]){secim=liste.filter(x=>x.d!=null&&x.d<=rr);R=rr;if(secim.length>=6)break}
+  let kapsam=`${R} km içinde`;
+  if(secim.length<4){const ek=liste.filter(x=>x.ayniIlce&&!secim.includes(x));if(ek.length){secim=secim.concat(ek.map(x=>({...x,d:x.d??15})));kapsam=`${p.ilce} ilçesi geneli`}}
+  if(!secim.length)return {yok:true,toplam:havuz.length};
+  const fz=fit(secim.map(x=>x.r));
+  const satir=secim.map(x=>{const t=tlm2(x.r),adj=fz?t*Math.pow(p.m2/x.r.m2,fz.b):t,eski=x.r.ilanT&&gunOnce(x.r.ilanT)>365;
+    const w=1/(1+x.d/2)*(eski?0.7:1)*(x.r.aktif===false?0.8:1)*(x.r.ornek?0.5:1);return {...x,t,adj,w}}).sort((a,b)=>a.d-b.d);
+  const v=satir.map(s=>s.adj),w=satir.map(s=>s.w);
+  const orta=wq(v,w,.5),alt=wq(v,w,.25),ust=wq(v,w,.75);
+  const yakin=satir.filter(s=>s.d<=5).length,n=satir.length;
+  const guven=n>=10&&yakin>=4?'yüksek':n>=5?'orta':'düşük';
+  return {orta,alt,ust,n,yakin,guven,kapsam,fz,satir,R,ornekVar:satir.some(s=>s.r.ornek)};
+}
+let parseller=(()=>{try{return JSON.parse(localStorage.getItem('ar-parseller')||'[]')}catch(e){return []}})();
+const parselKaydet=()=>{try{localStorage.setItem('ar-parseller',JSON.stringify(parseller))}catch(e){}};
+const slug=s=>(s||'').toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let dmap=null,dlayer=null,sonParsel=null;
+function parselOku(){const g=k=>$('#d_'+k).value.trim();return {il:g('il'),ilce:g('ilce'),mah:g('mah'),ada:g('ada'),parsel:g('parsel'),m2:+g('m2').replace(/\D/g,''),vasif:g('vasif'),tapu:g('tapu'),r:+g('r'),koordTxt:g('koord')}}
+function parselYaz(p){for(const k of ['il','ilce','mah','ada','parsel','vasif','tapu'])$('#d_'+k).value=p[k]||($('#d_'+k).tagName==='SELECT'?$('#d_'+k).options[0].value:'');$('#d_m2').value=p.m2||'';$('#d_r').value=String(p.r||10);$('#d_koord').value=p.koordTxt||''}
+async function degerHesapla(){
+  const p=parselOku();
+  if(!p.ilce)return toast('İlçe gerekli');
+  if(!(p.m2>0))return toast('Alanı (m²) gir. TKGM\'de “Yüzölçümü” olarak yazar');
+  const out=$('#degerSonuc');out.innerHTML='<div class="panel"><p class="mute">Konum bulunuyor ve emsaller aranıyor…</p></div>';
+  p.konum=koordCoz(p.koordTxt);if(p.konum)p.konum.kes='parsel';
+  if(!p.konum&&p.koordTxt)toast('Koordinat anlaşılamadı; köy merkezi kullanılıyor');
+  if(!p.konum)p.konum=GH?await geokodPanel(p.il,p.ilce,p.mah):null;
+  const s=degerle(p);sonParsel=p;
+  const ad=[p.mah,p.ilce].filter(Boolean).join(', ')+(p.ada?` · ${p.ada}/${p.parsel}`:'');
+  const topla=`<p style="margin:8px 0 6px;font-size:14px">Bu bölgeden daha çok ilan toplamak için (Firefox'ta, toplayıcıyla):</p><div class="row">
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.emlakjet.com/satilik-tarla/${slug(p.il)}-${slug(p.ilce)}">Emlakjet tarla ↗</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.emlakjet.com/satilik-arsa/${slug(p.il)}-${slug(p.ilce)}">Emlakjet arsa ↗</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.emlakjet.com/satilik-bag-bahce/${slug(p.il)}-${slug(p.ilce)}">Emlakjet bağ-bahçe ↗</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.hepsiemlak.com/${slug(p.ilce)}-satilik/arsa">Hepsiemlak ↗</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(`site:sahibinden.com satılık ${p.vasif||'arsa'} ${p.ilce} ${p.mah}`)}">Sahibinden'de ara ↗</a></div>`;
+  if(s.yok){out.innerHTML=`<div class="panel"><h2>Yakında emsal ilan yok</h2><p>Topladığın ${s.toplam} ilan arasında ${esc(p.ilce)} çevresinde${p.vasif?` “${esc(VG(p.vasif).toLocaleLowerCase('tr'))}” türünde`:''} ilan bulunamadı${p.konum?'':' (konum da bulunamadı)'}. Önce bu bölgeden ilan topla, sonra tekrar değerle.</p>${topla}</div>`;return}
+  const deger=s.orta*p.m2,hisseNot=p.tapu==='Hisseli'?'<p class="sub2" style="margin-top:8px">Hisseli tapu: hisseli satışlar genelde müstakil fiyatların altında gerçekleşir; bu tahmin müstakil ilanlara göre.</p>':'';
+  out.innerHTML=`<div class="est">
+    <div class="sub2">${esc(ad)} · ${m2f(p.m2)} · ${esc(p.vasif||'nitelik belirtilmedi')}</div>
+    <div class="big2 num">${tlk(deger)}</div>
+    <div class="sub2">tahmini ilan değeri · ${Math.round(s.orta).toLocaleString('tr-TR')} ₺/m² · güven ${s.guven}</div>
+    <div class="rng"><div><b class="num">${tlk(s.alt*p.m2)}</b><span>alt (ucuz ilanlar)</span></div><div><b class="num">${tlk(deger)}</b><span>orta</span></div><div><b class="num">${tlk(s.ust*p.m2)}</b><span>üst (pahalı ilanlar)</span></div></div>
+    ${hisseNot}
+  </div>
+  <div class="panel"><h2>Nasıl hesaplandı</h2><p style="margin:4px 0">${s.n} emsal ilan (${s.kapsam}${s.yakin?`, ${s.yakin} tanesi 5 km içinde`:''}). Yakın ilanlar daha çok, uzak ve eski ilanlar daha az sayıldı. ${s.fz?`Büyüklük farkı düzeltildi: bu bölgede parsel 2 katına çıkınca m² fiyatı ortalama %${Math.abs(Math.round((2**s.fz.b-1)*100))} ${s.fz.b<0?'düşüyor':'artıyor'}.`:'Büyüklük düzeltmesi için yeterli veri yok; m² fiyatları doğrudan kullanıldı.'}</p>
+  <p class="mute" style="font-size:13.5px;margin:6px 0">Konum: ${p.konum?({parsel:'girdiğin koordinat',köy:'köy/mahalle merkezi (yaklaşık)',ilçe:'ilçe merkezi (kaba)'}[p.konum.kes]):'bulunamadı; sadece aynı köy/ilçe adı eşleşen ilanlar kullanıldı'}. ${s.ornekVar?'Az ilan olduğu için örnek veriler de (yarım ağırlıkla) kullanıldı. ':''}Bu, <b>ilan fiyatlarına</b> dayalı bir tahmin; gerçek satışlar genellikle pazarlıkla bunun altında kapanır ve imar, yol, su, eğim gibi parsele özel durumlar değeri değiştirir. Resmi değer için lisanslı ekspertiz gerekir.</p>
+  <div class="row"><button class="btn pri" id="d_kaydet" type="button">Arsalarıma kaydet</button></div></div>
+  <div class="panel"><h2>Harita</h2><div id="dmapBox"></div></div>
+  <div class="panel"><h2>Emsal ilanlar <span class="mute" style="font-size:14px;font-weight:500">· yakından uzağa</span></h2>
+    ${s.satir.slice(0,40).map(x=>`<div class="comp" data-pt="${esc(x.r.id)}"><div><b>${esc(x.r.baslik)}</b><div class="d">${esc([x.r.mah,x.r.ilce].filter(Boolean).join(', '))} · ${x.d<1?'<1':x.d.toFixed(1)} km${konumOf(x.r)&&konumOf(x.r).kes!=='ilan'?' (≈)':''} · ${m2f(x.r.m2)} · ${esc(x.r.vasif)}${x.r.aktif===false?' · yayından kalkmış':''}</div></div>
+    <div style="text-align:end"><b class="num">${Math.round(x.t).toLocaleString('tr-TR')} ₺/m²</b><div class="d num">${tlk(x.r.fiyat)}${s.fz?` · bu büyüklükte ${Math.round(x.adj).toLocaleString('tr-TR')}`:''}</div></div></div>`).join('')}
+    ${topla}</div>`;
+  $('#d_kaydet').onclick=()=>{const kayit={id:'p'+Date.now(),...p,konum:p.konum,t:today(),son:{deger,orta:s.orta,n:s.n,guven:s.guven}};
+    const i=parseller.findIndex(x=>x.il===p.il&&x.ilce===p.ilce&&x.mah===p.mah&&x.ada===p.ada&&x.parsel===p.parsel&&p.ada);
+    if(i>=0)parseller[i]={...parseller[i],...kayit,id:parseller[i].id};else parseller.unshift(kayit);parselKaydet();parselListe();toast('Arsalarıma kaydedildi')};
+  if(GH&&p.konum){leafletYukle().then(()=>{
+    const box=$('#dmapBox');if(dmap){dmap.remove();dmap=null}
+    box.innerHTML='<div id="dmap" style="height:50vh;min-height:300px;border-radius:12px;overflow:hidden"></div>';
+    dmap=L.map('dmap');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap katkıcıları'}).addTo(dmap);
+    const pts=[[p.konum.lat,p.konum.lon]];
+    L.circle([p.konum.lat,p.konum.lon],{radius:s.R*1000,color:'#2a6b55',weight:1,fillOpacity:.04}).addTo(dmap);
+    for(const x of s.satir){const k=konumOf(x.r);if(!k)continue;pts.push([k.lat,k.lon]);
+      const f=1-x.adj/s.orta;L.circleMarker([k.lat,k.lon],{radius:7,color:'#fff',weight:1.5,fillColor:fCol(f),fillOpacity:.85}).bindPopup(`<b>${esc(x.r.baslik)}</b><br>${Math.round(x.t).toLocaleString('tr-TR')} ₺/m² · ${m2f(x.r.m2)}<br><button class="btn sm pri" type="button" data-pt="${esc(x.r.id)}" style="margin-top:6px">Ayrıntıyı aç</button>`).addTo(dmap)}
+    L.marker([p.konum.lat,p.konum.lon],{icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#e9b308;border:3px solid #17261f;box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).bindPopup('Değerlenen arsa').addTo(dmap);
+    dmap.fitBounds(L.latLngBounds(pts).pad(.15),{maxZoom:14});setTimeout(()=>dmap.invalidateSize(),60);
+  }).catch(()=>{$('#dmapBox').innerHTML='<p class="mute">Harita yüklenemedi.</p>'})}else $('#dmapBox').innerHTML='<p class="mute">Konum olmadığı için harita gösterilemiyor.</p>';
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function parselListe(){
+  const box=$('#parselListe');box.hidden=!parseller.length;
+  $('#parseller').innerHTML=parseller.map((p,i)=>`<div class="parsel-li"><div><b>${esc([p.mah,p.ilce].filter(Boolean).join(', '))}${p.ada?` · ${esc(p.ada)}/${esc(p.parsel)}`:''}</b><div class="mute" style="font-size:13px">${m2f(p.m2)} · ${esc(p.vasif||'nitelik yok')} · ${p.son?`${tlk(p.son.deger)} (${trD(p.t)}, ${p.son.n} emsal)`:''}</div></div>
+    <div class="row" style="margin:0;flex:none"><button class="btn sm pri" data-pa="${i}" type="button">Yeniden değerle</button><button class="btn sm danger" data-ps="${i}" type="button" aria-label="Sil">Sil</button></div></div>`).join('');
+}
+$('#parseller').addEventListener('click',e=>{const a=e.target.closest('[data-pa]'),s=e.target.closest('[data-ps]');
+  if(a){parselYaz(parseller[+a.dataset.pa]);degerHesapla()}
+  if(s){const i=+s.dataset.ps;askConfirm('Bu arsa listeden silinsin mi?','Sil',()=>{parseller.splice(i,1);parselKaydet();parselListe()})}});
+$('#d_hesap').onclick=degerHesapla;
+$('#d_tkgm').addEventListener('click',()=>{const p=parselOku();if(p.ada)copy(`${p.il} / ${p.ilce} / ${p.mah} · Ada ${p.ada} Parsel ${p.parsel}`,'Ada ve parsel kopyalandı')});
+parselListe();
+
 /* ---------- renk düzeni ---------- */
 const THEMES=[['auto','Otomatik','<circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'],['light','Açık','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],['dark','Koyu','<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>']];
 let tema=(()=>{try{return localStorage.getItem('ar-tema')||'auto'}catch(e){return 'auto'}})();
