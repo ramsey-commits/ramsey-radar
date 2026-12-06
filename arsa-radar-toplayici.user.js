@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.4
+// @version      0.5.5
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -35,7 +35,7 @@
 
 (function () {
   'use strict';
-  const SURUM = '0.5.4';
+  const SURUM = '0.5.5';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -629,7 +629,11 @@
   #ar-fab{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483646;display:flex;gap:6px;font:600 15px/1.2 system-ui,sans-serif}
   #ar-fab button{height:48px;border:0;border-radius:14px;padding:0 16px;background:#12352c;color:#eaf3ef;box-shadow:0 4px 16px rgba(0,0,0,.25)}
   #ar-fab button.alt{background:#f5c400;color:#1a1400;width:48px;padding:0}
-  #ar-menu{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2147483646;background:#fff;color:#10231d;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:6px;min-width:250px;font:15px/1.3 system-ui,sans-serif}
+  #ar-fab button.tut{width:30px;padding:0;background:#4b6b60;color:#fff;font-size:18px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  #ar-fab.mini button.ana{display:none}
+  #ar-fab.surukle{opacity:.75}
+  #ar-fab.surukle button.tut{cursor:grabbing}
+  #ar-menu{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;z-index:2147483646;background:#fff;color:#10231d;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:6px;min-width:250px;font:15px/1.3 system-ui,sans-serif}
   #ar-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:10px;font:inherit;color:inherit}
   #ar-menu button:active{background:#eef2ef}
   #ar-menu .info{padding:8px 12px;font-size:13px;color:#5b6f68;border-bottom:1px solid #e3e9e5;margin-bottom:4px}
@@ -703,6 +707,7 @@
     btn(`📍 Konum ve mesafeleri hesapla${bek ? ` (${bek} bekliyor)` : ''}`, () => cevreKuyruk());
     btn('🔌 Bağlantı testi', baglantiTesti);
     btn('🐞 Bu sayfanın hata kaydını indir', hataKaydi);
+    btn('↘️ Butonları varsayılan yerine al', () => { GM_setValue('fabKonum', null); GM_setValue('fabMini', false); const f = document.getElementById('ar-fab'); if (f) { f.classList.remove('mini'); fabKonum(f); } toast('Butonlar sağ alta alındı'); });
     btn('🗑️ Toplayıcıdaki kayıtları temizle', () => { m.remove(); const ok = document.createElement('div'); ok.id = 'ar-menu';
       ok.innerHTML = `<div class="info">${n} kayıt silinecek. Panele aktarılmış olanlar panelde kalır.</div>`;
       const y = document.createElement('button'); y.textContent = 'Evet, temizle'; y.onclick = () => { saveDb({}); GM_setValue(META, { sonAktarim: null }); ok.remove(); toast('Toplayıcı temizlendi'); };
@@ -711,13 +716,56 @@
     document.body.appendChild(m);
   }
 
+  /* Butonlar: ⠿ tutamağından sürüklenir (konum hatırlanır); tutamağa dokununca küçülür/büyür. */
+  function fabKonum(f) {
+    const k = GM_getValue('fabKonum', null);
+    if (!k) { f.style.left = f.style.top = ''; f.style.right = ''; f.style.bottom = ''; return; }
+    const r = f.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const x = Math.min(Math.max(4, k.fx * W), Math.max(4, W - r.width - 4)), y = Math.min(Math.max(4, k.fy * H), Math.max(4, H - r.height - 4));
+    f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.right = 'auto'; f.style.bottom = 'auto';
+  }
+  function tutamak(f) {
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'tut'; t.textContent = '⠿';
+    t.setAttribute('aria-label', 'Taşı (sürükle) · küçült/büyüt (dokun)'); t.title = 'Sürükle: taşı · Dokun: küçült/büyüt';
+    let bas = null;
+    t.addEventListener('pointerdown', (e) => { const r = f.getBoundingClientRect(); bas = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, oynadi: false }; try { t.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    t.addEventListener('pointermove', (e) => {
+      if (!bas) return; const dx = e.clientX - bas.x, dy = e.clientY - bas.y;
+      if (!bas.oynadi && Math.hypot(dx, dy) < 6) return;
+      bas.oynadi = true; f.classList.add('surukle'); document.getElementById('ar-menu')?.remove();
+      const r = f.getBoundingClientRect();
+      const x = Math.min(Math.max(4, bas.l + dx), innerWidth - r.width - 4), y = Math.min(Math.max(4, bas.t + dy), innerHeight - r.height - 4);
+      f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.right = 'auto'; f.style.bottom = 'auto';
+    });
+    const bitir = () => {
+      if (!bas) return; f.classList.remove('surukle');
+      if (bas.oynadi) { const r = f.getBoundingClientRect(); GM_setValue('fabKonum', { fx: r.left / innerWidth, fy: r.top / innerHeight }); }
+      else { const mini = !f.classList.contains('mini'); f.classList.toggle('mini', mini); GM_setValue('fabMini', mini); fabKonum(f); }
+      bas = null;
+    };
+    t.addEventListener('pointerup', bitir); t.addEventListener('pointercancel', bitir);
+    return t;
+  }
+  function menuYerlestir(m) {
+    const f = document.getElementById('ar-fab'); if (!f || !m) return;
+    const r = f.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    m.style.left = m.style.right = m.style.top = m.style.bottom = 'auto';
+    if (r.top + r.height / 2 > H / 2) { m.style.bottom = (H - r.top + 8) + 'px'; m.style.maxHeight = Math.max(160, r.top - 16) + 'px'; }
+    else { m.style.top = (r.bottom + 8) + 'px'; m.style.maxHeight = Math.max(160, H - r.bottom - 16) + 'px'; }
+    if (r.left + r.width / 2 > W / 2) m.style.right = Math.max(4, W - r.right) + 'px'; else m.style.left = Math.max(4, r.left) + 'px';
+  }
+  new MutationObserver((ms) => { for (const x of ms) for (const n of x.addedNodes) if (n.id === 'ar-menu') menuYerlestir(n); }).observe(document.body, { childList: true });
+  addEventListener('resize', () => { const f = document.getElementById('ar-fab'); if (f) fabKonum(f); });
+
   function fab(label, onClick) {
-    let f = document.getElementById('ar-fab');
-    if (!f) { f = document.createElement('div'); f.id = 'ar-fab'; document.body.appendChild(f); }
+    let f = document.getElementById('ar-fab'), yeni = false;
+    if (!f) { f = document.createElement('div'); f.id = 'ar-fab'; document.body.appendChild(f); yeni = true; f.classList.toggle('mini', !!GM_getValue('fabMini', false)); }
     f.innerHTML = '';
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = onClick;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ana'; b.textContent = label; b.onclick = onClick;
     const m = document.createElement('button'); m.type = 'button'; m.className = 'alt'; m.textContent = '⋯'; m.setAttribute('aria-label', 'Arsa Radarı menüsü'); m.onclick = menuAc;
-    f.append(b, m);
+    f.append(tutamak(f), b, m);
+    fabKonum(f);
+    if (yeni && !GM_getValue('fabIpucu', false)) { GM_setValue('fabIpucu', true); toast('İpucu: ⠿ tutamağından sürükleyip butonları taşıyabilir, dokunarak küçültebilirsin.', 6000); }
   }
 
   /* ---------- sayfaya göre çalıştır ---------- */
