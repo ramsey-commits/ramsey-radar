@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.5
+// @version      0.5.6
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -35,7 +35,7 @@
 
 (function () {
   'use strict';
-  const SURUM = '0.5.5';
+  const SURUM = '0.5.6';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -626,15 +626,15 @@
 
   /* ---------- arayüz ---------- */
   const css = `
-  #ar-fab{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483646;display:flex;gap:6px;font:600 15px/1.2 system-ui,sans-serif}
-  #ar-fab button{height:48px;border:0;border-radius:14px;padding:0 16px;background:#12352c;color:#eaf3ef;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-  #ar-fab button.alt{background:#f5c400;color:#1a1400;width:48px;padding:0}
-  #ar-fab button.tut{width:30px;padding:0;background:#4b6b60;color:#fff;font-size:18px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  #ar-fab{align-items:center;position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483646;display:flex;gap:6px;font:600 15px/1.2 system-ui,sans-serif}
+  #ar-fab button{all:unset;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important;text-align:center!important;line-height:1!important;letter-spacing:normal!important;text-indent:0!important;font:600 15px/1 system-ui,sans-serif!important;white-space:nowrap!important;cursor:pointer;-webkit-tap-highlight-color:transparent;height:48px;border:0;border-radius:14px;padding:0 16px;background:#12352c;color:#eaf3ef;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  #ar-fab button.alt{background:#f5c400;color:#1a1400;width:48px;padding:0;font-size:24px!important;font-weight:800!important}
+  #ar-fab button.tut{width:32px;padding:0;background:#4b6b60;color:#fff;font-size:20px!important;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
   #ar-fab.mini button.ana{display:none}
   #ar-fab.surukle{opacity:.75}
   #ar-fab.surukle button.tut{cursor:grabbing}
   #ar-menu{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;z-index:2147483646;background:#fff;color:#10231d;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.3);padding:6px;min-width:250px;font:15px/1.3 system-ui,sans-serif}
-  #ar-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:10px;font:inherit;color:inherit}
+  #ar-menu button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:10px;font:inherit;color:inherit}
   #ar-menu button:active{background:#eef2ef}
   #ar-menu .info{padding:8px 12px;font-size:13px;color:#5b6f68;border-bottom:1px solid #e3e9e5;margin-bottom:4px}
   #ar-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:2147483647;background:#12352c;color:#eaf3ef;padding:10px 14px;border-radius:12px;font:14px/1.35 system-ui,sans-serif;max-width:88vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
