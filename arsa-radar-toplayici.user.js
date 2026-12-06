@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.6
+// @version      0.6.0
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -30,12 +30,13 @@
 // @connect      emlakjet.com
 // @connect      hepsiemlak.com
 // @connect      api.open-meteo.com
+// @connect      archive-api.open-meteo.com
 // @run-at       document-idle
 // ==/UserScript==
 
 (function () {
   'use strict';
-  const SURUM = '0.5.6';
+  const SURUM = '0.6.0';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -96,6 +97,39 @@
       su: /kuyu|sulu|şebeke suyu|su mevcut|suyu var/.test(s),
     };
   }
+  /* İlan metnindeki risk ve imar ifadeleri: panel bunları kodla gösterir (metnin kendisi saklanmaz) */
+  const ISARET = {
+    yolyok: /yolu?\s+(yok|bulunmamakta|bulunmuyor|olmayan)|yolsuz|yola\s+cephesi\s+(yok|bulunmamakta)|yol\s+hakkı\s+yok/,
+    kadastroyolu: /kadastro(\s+|-)yolu/,
+    serh: /şerh/, haciz: /haciz|hacizli|icralık|icradan\s+satılık|icra\s+kayd/, ipotek: /ipotekli|ipotek\s+(var|mevcut)/,
+    tapusuz: /tapusuz|tahsisli|tapu\s+tahsis|zilliyet|hisse\s+senedi\s+ile|senetle\s+satış|noter\s+satış/,
+    elbirligi: /elbirliği|intikal(i)?\s+(yapılmamış|yok|yapılacak)|veraset|mirasçı/,
+    mera: /(^|[^a-zçğıöşü])mera(sı|ya|da|lık)?([^a-zçğıöşü]|$)/, orman: /orman(a)?\s+(sınır|bitişik|içinde|vasıflı)|2\s*b\s+arazi|2b\s/,
+    sit: /sit\s+alan|arkeolojik/, taskin: /dere\s+yatağı|taşkın/, zeytin: /zeytinlik|zeytin\s+ağac/,
+    imar18: /18\.?\s*madde|imar\s+uygulaması|düzenleme\s+ortaklık|(^|[^a-zçğıöşü])dop([^a-zçğıöşü]|$)/, kooperatif: /kooperatif/,
+    imarsinir: /imar\s+sınır|imara\s+(sıfır|bitişik|komşu|yakın|çok\s+yakın)|imar(a)?\s+(açılacak|açılması|girecek|alınacak)|imar\s+çalışma|plana?\s+(dahil|içinde|girecek)|imarlı\s+parsellere\s+(komşu|bitişik)|imar\s+bekleniyor/,
+    yapiizni: /(bağ\s*evi|tarım\s*evi|ev|bina|konut|ahşap\s+ev)\s+(yapılabilir|yapma\s+izni|yapımına\s+uygun)|%\s*5\s+(emsal|yapı)|yapılaşmaya\s+uygun/,
+  };
+  function metinOzet(metin) {
+    const s = (metin || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ');
+    const isaret = Object.keys(ISARET).filter((k) => ISARET[k].test(s));
+    let hisseOran = '';
+    const m = s.match(/(\d+)\s*\/\s*(\d+)\s*(hisse|pay)/) || s.match(/(hisse|pay)(si|sı)?\s*:?\s*(\d+)\s*\/\s*(\d+)/) || s.match(/%\s*(\d+)\s*(hisse|pay)/) || s.match(/(hisse|pay)(si|sı)?\s*%\s*(\d+)/);
+    if (m) hisseOran = m[0].replace(/\s+/g, ' ').trim();
+    const harf = s.replace(/[^a-zçğıöşü]/g, '').slice(0, 600);
+    let h = 5381; for (let i = 0; i < harf.length; i++) h = ((h << 5) + h + harf.charCodeAt(i)) | 0;
+    return { isaret, hisseOran, ahash: harf.length > 60 ? (h >>> 0).toString(36) : '' };
+  }
+  function fotoSayisi() {
+    const t = T(D.body).slice(0, 200000);
+    const m = t.match(/(\d{1,3})\s*fotoğraf/i) || t.match(/\b1\s*\/\s*(\d{1,3})\b/);
+    return m ? +m[1] : null;
+  }
+  function saticiAdi() {
+    const a = D.querySelector('a[href*="/emlak-ofisleri/"],a[href*="/emlak-ofisi/"],[class*=storeName],[class*=store-name],[class*=firm-name],[class*=firmName],[class*=owner-name],[class*=ownerName],[class*=realtor-name],.username-info-area h5,.storeInfo h3');
+    return a ? T(a).slice(0, 60) : '';
+  }
+
   /* Ayrıştırıcılar D (belge) ve L (adres) üzerinden çalışır; böylece arka planda indirilen sayfalarda da kullanılabilir. */
   let D = document, L = location;
   function belgeIle(doc, url, fn) {
@@ -148,7 +182,8 @@
 
   function kayit(o) {
     return Object.assign({ kaynak: CUR, no: '', url: '', baslik: '', il: '', ilce: '', mah: '', m2: null, fiyat: null, vasif: 'Diğer', tapu: 'Bilinmiyor',
-      ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste' }, o);
+      ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste',
+      isaret: [], hisseOran: '', ahash: '', foto: null, satici: '' }, o);
   }
 
   const P = {
@@ -173,7 +208,7 @@
           m2: sayi(al(e, 'Metrekare', 'Brüt Metrekare', 'Net Metrekare')), fiyat,
           vasif: vasifBul(al(e, 'İmar Durumu'), al(e, 'Kategori')), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
           ada: al(e, 'Ada'), parsel: al(e, 'Parsel'), lat, lon, kimden: sahibi, ilanT: tarih(al(e, 'İlan Güncelleme Tarihi', 'İlan Tarihi')),
-          ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+          ...bayraklar(aciklama + ' ' + h1), ...metinOzet(aciklama + ' ' + h1), foto: fotoSayisi(), satici: saticiAdi(), seviye: 'detay' });
       },
       kartlar() {
         const vasif = vasifBul(L.pathname.replace(/-/g, ' '));
@@ -204,7 +239,8 @@
         if (!ld) return g;
         const b = heKayit(ld);
         return kayit({ ...g, ...Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== '' && v != null && !(k === 'vasif' && v === 'Diğer') && !(k === 'tapu' && v === 'Bilinmiyor') && typeof v !== 'boolean')),
-          ada: g.ada, parsel: g.parsel, ilanT: g.ilanT, lat: g.lat, lon: g.lon, tapu: g.tapu !== 'Bilinmiyor' ? g.tapu : b.tapu, seviye: 'detay' });
+          ada: g.ada, parsel: g.parsel, ilanT: g.ilanT, lat: g.lat, lon: g.lon, tapu: g.tapu !== 'Bilinmiyor' ? g.tapu : b.tapu,
+          isaret: g.isaret, hisseOran: g.hisseOran, ahash: g.ahash, foto: g.foto, satici: g.satici || b.satici, seviye: 'detay' });
       },
       kartlar() {
         const ld = heLD();
@@ -271,7 +307,7 @@
     const ad = x.name || '';
     return kayit({ no, url: url.startsWith('http') ? url : L.origin + path, baslik: ad, il: (il || '').trim(), ilce: (ilce || '').trim(), mah: (mahP || '').trim(),
       m2: area ? +area.value : alanBul(ad), fiyat: x.offers ? +x.offers.price : null, vasif: HE_TIP[seg] || vasifBul(seg.replace(/-/g, ' '), ad),
-      tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', ...bayraklar(ad) });
+      tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', satici: seller && !/^sahibinden$/i.test(seller) ? String(seller).slice(0, 60) : '', ...bayraklar(ad) });
   }
   function sbTrack() {
     const s = D.getElementById('gaPageViewTrackingData'); if (!s) return null;
@@ -295,7 +331,7 @@
       m2: sayi(al(e, 'm²', 'm2', 'Metrekare', 'Brüt / Net M2', 'Brüt m²', 'Net m²', 'Net Alan', 'Alan')) || alanBul(h1), fiyat,
       vasif: vasifBul(al(e, 'İmar Durumu', 'Emlak Tipi', 'Kategori'), h1), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
       ada: al(e, 'Ada No', 'Ada'), parsel: al(e, 'Parsel No', 'Parsel'), lat, lon, kimden: al(e, 'Kimden'), ilanT: tarih(al(e, 'İlan Tarihi', 'İlan Güncelleme Tarihi', 'Son Güncelleme Tarihi')),
-      ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+      ...bayraklar(aciklama + ' ' + h1), ...metinOzet(aciklama + ' ' + h1), foto: fotoSayisi(), satici: saticiAdi(), seviye: 'detay' });
   }
   function genelKartlar(rx) {
     const seen = new Set();
@@ -324,7 +360,7 @@
       if (last.fiyat !== r.fiyat) { if (r.fiyat < last.fiyat) dusen++; cur.hist.push({ t, fiyat: r.fiyat }); cur.fiyat = r.fiyat; cur.guncel = now(); degisen++; }
       for (const f of Object.keys(r)) {
         const v = r[f];
-        if (v === '' || v == null || f === 'hist') continue;
+        if (v === '' || v == null || f === 'hist' || (Array.isArray(v) && (r.seviye !== 'detay' || JSON.stringify(v) === JSON.stringify(cur[f])))) continue;
         if ((f === 'vasif' && v === 'Diğer') || (f === 'tapu' && v === 'Bilinmiyor') || (f === 'seviye' && cur.seviye === 'detay')) continue;
         if (typeof v === 'boolean' && !v && cur[f]) continue;
         if (cur[f] !== v) { cur[f] = v; if (r.seviye === 'detay') cur.guncel = now(); }
@@ -340,7 +376,8 @@
   const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.osm.ch/api/interpreter'];
   let iyiOverpass = GM_getValue('iyiOverpass', null);
   let sonHata = '';
-  const YARICAP = { deniz: 60000, gol: 20000, irmak: 15000, dere: 3000, anaYol: 20000, yol: 8000, koy: 15000, kasaba: 40000, market: 10000, hastane: 40000, elektrik: 3000 };
+  const YARICAP = { deniz: 60000, gol: 20000, irmak: 15000, dere: 3000, anaYol: 20000, yol: 8000, koy: 15000, kasaba: 40000, market: 10000, hastane: 40000, elektrik: 3000, konutAlan: 3000 };
+  const CEVRE_SURUM = 2;
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
   function istek(o) {
     return new Promise((res, rej) => GM_xmlhttpRequest({ method: o.method || 'GET', url: o.url, data: o.data, headers: o.headers || {}, timeout: o.timeout || 60000,
@@ -394,13 +431,14 @@
     if (t.shop) return 'market';
     if (t.amenity === 'hospital') return 'hastane';
     if (t.power === 'line') return 'elektrik';
+    if (t.landuse === 'residential') return 'konutAlan';
     return null;
   }
   async function mesafeler(p) {
-    const ob = onbellek(), k = `m:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+    const ob = onbellek(), k = `m${CEVRE_SURUM}:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     if (ob[k]) return ob[k];
     const A = (r) => `(around:${r},${p.lat},${p.lon})`, Y = YARICAP;
-    const q = `[out:json][timeout:60];(way["natural"="coastline"]${A(Y.deniz)};way["natural"="water"]["water"~"lake|reservoir|lagoon"]${A(Y.gol)};relation["natural"="water"]["water"~"lake|reservoir"]${A(Y.gol)};way["waterway"="river"]${A(Y.irmak)};way["waterway"~"^(stream|canal)$"]${A(Y.dere)};way["highway"~"^(motorway|trunk|primary)$"]${A(Y.anaYol)};way["highway"~"^(secondary|tertiary)$"]${A(Y.yol)};node["place"~"^(village|hamlet|suburb|neighbourhood)$"]${A(Y.koy)};node["place"~"^(town|city)$"]${A(Y.kasaba)};node["shop"~"^(supermarket|convenience)$"]${A(Y.market)};nwr["amenity"="hospital"]${A(Y.hastane)};way["power"="line"]${A(Y.elektrik)};);out geom qt;`;
+    const q = `[out:json][timeout:60];(way["natural"="coastline"]${A(Y.deniz)};way["natural"="water"]["water"~"lake|reservoir|lagoon"]${A(Y.gol)};relation["natural"="water"]["water"~"lake|reservoir"]${A(Y.gol)};way["waterway"="river"]${A(Y.irmak)};way["waterway"~"^(stream|canal)$"]${A(Y.dere)};way["highway"~"^(motorway|trunk|primary)$"]${A(Y.anaYol)};way["highway"~"^(secondary|tertiary)$"]${A(Y.yol)};node["place"~"^(village|hamlet|suburb|neighbourhood)$"]${A(Y.koy)};node["place"~"^(town|city)$"]${A(Y.kasaba)};node["shop"~"^(supermarket|convenience)$"]${A(Y.market)};nwr["amenity"="hospital"]${A(Y.hastane)};way["power"="line"]${A(Y.elektrik)};way["landuse"="residential"]${A(Y.konutAlan)};);out geom qt;way["building"](around:500,${p.lat},${p.lon});out count;is_in(${p.lat},${p.lon})->.a;(area.a["boundary"~"^(protected_area|national_park)$"];area.a["leisure"="nature_reserve"];area.a["landuse"~"^(forest|residential|military|farmland|vineyard|orchard|meadow)$"];area.a["natural"="wood"];area.a["military"];);out tags;`;
     await bekle(1500);
     let t = null;
     const sira = iyiOverpass ? [iyiOverpass, ...OVERPASS.filter((u) => u !== iyiOverpass)] : OVERPASS;
@@ -416,9 +454,20 @@
       }
     }
     if (!t) throw new Error(sonHata || 'Overpass yanıt vermedi');
-    const j = JSON.parse(t), out = {}, ad = {};
+    const j = JSON.parse(t), out = {}, ad = {}, ic = { korumaIc: false, korumaAd: '', ormanIc: false, askeriIc: false, konutIc: false, osmKullanim: '' };
+    let bina500 = null;
     for (const el of j.elements || []) {
-      const s = sinif(el.tags || {}); if (!s) continue;
+      const tg = el.tags || {};
+      if (el.type === 'count') { bina500 = +(tg.ways || tg.total || 0); continue; }
+      if (el.type === 'area') {
+        if (/^(protected_area|national_park)$/.test(tg.boundary || '') || tg.leisure === 'nature_reserve') { ic.korumaIc = true; ic.korumaAd = ic.korumaAd || tg.name || tg.protection_title || ''; }
+        if (tg.landuse === 'forest' || tg.natural === 'wood') ic.ormanIc = true;
+        if (tg.landuse === 'military' || tg.military) ic.askeriIc = true;
+        if (tg.landuse === 'residential') ic.konutIc = true;
+        if (/^(farmland|vineyard|orchard|meadow)$/.test(tg.landuse || '')) ic.osmKullanim = { farmland: 'tarla', vineyard: 'bağ', orchard: 'bahçe', meadow: 'çayır/otlak' }[tg.landuse];
+        continue;
+      }
+      const s = sinif(tg); if (!s) continue;
       let d = Infinity;
       if (el.type === 'node') d = mesafeNoktaParca(p, el, el);
       else if (el.geometry) d = enYakin(p, el.geometry);
@@ -427,7 +476,8 @@
       if (d < (out[s] ?? Infinity)) { out[s] = Math.round(d); if (el.tags && el.tags.name) ad[s] = el.tags.name; }
     }
     for (const s in YARICAP) if (!(s in out)) out[s] = null; /* null: yarıçap içinde yok */
-    const v = { ...out, adlar: ad };
+    if (ic.konutIc) out.konutAlan = 0;
+    const v = { ...out, ...ic, bina500, adlar: ad };
     const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
     return v;
   }
@@ -449,13 +499,39 @@
     const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
     return v;
   }
+  /* İklim: Open-Meteo arşivi (ERA5 tabanlı, ~10 km), 2015–2024 günlük veriden 10 yıllık özet */
+  async function iklim(p) {
+    const ob = onbellek(), k = `i:${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+    if (ob[k]) return ob[k];
+    await bekle(800);
+    const j = JSON.parse(await istekTekrar({ url: `https://archive-api.open-meteo.com/v1/archive?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&start_date=2015-01-01&end_date=2024-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration&timezone=Europe%2FIstanbul`, timeout: 90000 }));
+    const d = j.daily; if (!d || !d.time) return null;
+    const yil = {};
+    d.time.forEach((t, i) => {
+      const y = t.slice(0, 4), md = t.slice(5), a = yil[y] || (yil[y] = { gdd: 0, yagis: 0, gunes: 0, sonDon: null, ilkDon: null, n: 0 });
+      const mx = d.temperature_2m_max[i], mn = d.temperature_2m_min[i]; if (mx == null || mn == null) return; a.n++;
+      if (md >= '04-01' && md <= '10-31') a.gdd += Math.max(0, (mx + mn) / 2 - 10);
+      a.yagis += d.precipitation_sum[i] || 0; a.gunes += (d.sunshine_duration[i] || 0) / 3600;
+      if (mn <= 0) { if (md < '07-01') a.sonDon = md; else if (!a.ilkDon) a.ilkDon = md; }
+    });
+    const Y = Object.values(yil).filter((a) => a.n > 350); if (Y.length < 5) return null;
+    const ort = (f) => Y.reduce((s, a) => s + f(a), 0) / Y.length;
+    const gun = (md) => { if (!md) return null; const [m, dd] = md.split('-').map(Number); return Math.round((Date.UTC(2021, m - 1, dd) - Date.UTC(2021, 0, 1)) / 864e5) + 1; };
+    const sd = Y.map((a) => gun(a.sonDon)).filter((x) => x != null), id = Y.map((a) => gun(a.ilkDon)).filter((x) => x != null);
+    const v = { yil: Y.length, gdd: Math.round(ort((a) => a.gdd)), yagis: Math.round(ort((a) => a.yagis)), gunes: Math.round(ort((a) => a.gunes)),
+      sonDon: sd.length ? Math.round(sd.reduce((s, x) => s + x, 0) / sd.length) : null, sonDonMayis: Y.filter((a) => a.sonDon && a.sonDon >= '05-01').length,
+      ilkDon: id.length ? Math.round(id.reduce((s, x) => s + x, 0) / id.length) : null, ilkDonEkimOnce: Y.filter((a) => a.ilkDon && a.ilkDon < '10-15').length, kaynak: 'Open-Meteo arşivi 2015–2024' };
+    const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
+    return v;
+  }
   async function cevreHesapla(rec) {
     let p = rec.lat && rec.lon ? { lat: +rec.lat, lon: +rec.lon, kesinlik: 'ilan' } : await geokod(rec);
     if (!p) return { hata: 'konum bulunamadı' };
     let m = null, mHata = '';
     try { m = await mesafeler(p); } catch (e) { mHata = e.message; sonHata = e.message; }
     const a = await arazi(p).catch((e) => { sonHata = e.message; return null; });
-    return { t: today(), lat: p.lat, lon: p.lon, kesinlik: p.kesinlik, ...(m || {}), ...(a || {}), ...(m ? {} : { mesafeHata: mHata || 'mesafe servisi yanıt vermedi' }) };
+    const ik = await iklim(p).catch((e) => { sonHata = e.message; return null; });
+    return { v: CEVRE_SURUM, t: today(), lat: p.lat, lon: p.lon, kesinlik: p.kesinlik, ...(m || {}), ...(a || {}), ...(ik ? { iklim: ik } : {}), ...(m ? {} : { mesafeHata: mHata || 'mesafe servisi yanıt vermedi' }) };
   }
   async function baglantiTesti() {
     const testler = [
@@ -465,6 +541,7 @@
       ...OVERPASS.slice(1).map((u) => [`Mesafe yedek (${new URL(u).host.split('.').slice(-2, -1)[0]})`, u + '?data=' + encodeURIComponent('[out:json];node["place"="town"](around:2000,38.63,34.91);out 1;')]),
       ['Rakım (OpenTopoData)', 'https://api.opentopodata.org/v1/srtm30m?locations=38.63,34.91'],
       ['Rakım yedek (Open-Meteo)', 'https://api.open-meteo.com/v1/elevation?latitude=38.63&longitude=34.91'],
+      ['İklim (Open-Meteo arşivi)', 'https://archive-api.open-meteo.com/v1/archive?latitude=38.63&longitude=34.91&start_date=2024-01-01&end_date=2024-01-02&daily=temperature_2m_min'],
     ];
     toast('Bağlantı testi yapılıyor…', 30000);
     const sonuc = [];
@@ -479,7 +556,7 @@
   async function cevreKuyruk(sadece, bildir, sessiz) {
     const B = bildir || toast;
     if (cevreCalisiyor) { B('Hesaplama zaten sürüyor.'); return; }
-    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) && (!r.cevre || r.cevre.hata || r.cevre.mesafeHata) && r.m2 > 0 && (r.lat || r.ilce));
+    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) && (!r.cevre || r.cevre.hata || r.cevre.mesafeHata || (r.cevre.v || 1) < CEVRE_SURUM) && r.m2 > 0 && (r.lat || r.ilce));
     if (!list.length) { if (!sadece && !sessiz) B('Tüm kayıtların çevre bilgisi hesaplanmış.'); return; }
     cevreCalisiyor = true; let ok = 0, hata = 0, kismi = 0;
     for (const [i, r] of list.entries()) {
@@ -851,6 +928,14 @@
         cevap({ ilan: { ...rec, guncel: undefined } }); gonder();
       } catch (er) { cevap({ hata: er.message }); }
     });
+    /* panel: tek bir kayıt için çevre bilgisi (GPS ile düzeltilmiş konum ya da diğer cihazdan gelen kayıt) */
+    document.addEventListener('arsa-radar-cevre-iste', async (e) => {
+      let o = {}; try { o = JSON.parse(e.detail); } catch (x) { return; }
+      const cevap = (v) => document.dispatchEvent(new CustomEvent('arsa-radar-cevre-geldi', { detail: JSON.stringify({ id: o.id, ...v }) }));
+      try { const c = await cevreHesapla(o); cevap(c.hata ? { hata: c.hata } : { cevre: c }); }
+      catch (er) { cevap({ hata: er.message }); }
+    });
+    kok.dataset.arCevre = '1';
     document.addEventListener('arsa-radar-takip-guncelle', async () => {
       try { const oz = await takipGuncelle(bildir); if (oz) bildir('BİTTİ|' + oz.join('\n')); gonder(); }
       catch (e) { bildir('Hata: ' + e.message); }

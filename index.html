@@ -91,6 +91,7 @@ select.btn{padding:0 10px;appearance:auto}
   <div class="tools">
     <select class="btn" id="profil" aria-label="Ne arıyorsun? (profil)"></select>
     <button class="btn" id="openFilter" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg><span>Filtre</span></button>
+    <button class="btn" id="geziBtn" type="button" aria-label="Gezi listesi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Gezi</span></button>
     <button class="btn pri" id="addBtn" type="button" aria-label="Elle ilan ekle">+ İlan</button>
   </div>
   <button class="btn" id="takipBtn" type="button" hidden style="width:100%;margin-bottom:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Takip edilen aramaları güncelle</span></button>
@@ -111,6 +112,9 @@ select.btn{padding:0 10px;appearance:auto}
 .stats b{display:block;font-size:16px;font-weight:700;line-height:1.25}
 .stats i{font-style:normal;font-size:12px;color:var(--mute)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rlist{margin:4px 0 0;padding-left:18px;font-size:14px}.rlist li{margin:3px 0}
+.kontrol{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kontrol .tri{display:flex;gap:4px;flex:none}.kontrol .chip{height:32px;padding:0 10px;font-size:13px}
 .tag{font-size:12.5px;padding:3px 9px;border-radius:10px;background:var(--soft);color:var(--mute);font-weight:500}
 .tag.cev{background:var(--info-bg);color:var(--info)}
 .tag.drop{background:light-dark(#e6f5ec,#15301f);color:var(--good)}
@@ -180,6 +184,11 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <div class="f" style="max-width:280px"><label for="bIlce">İlçe</label><select id="bIlce"></select></div>
     <div id="scat"></div>
     <p class="mute" id="scatNote" style="font-size:13px"></p>
+  </div>
+  <div class="panel">
+    <h2>Fiyat trendi</h2>
+    <p class="mute" style="font-size:13.5px;margin-top:0">Seçili ilçede her ay yayında olan ilanların medyan m² fiyatı (o ayki istenen fiyatla). Bir ayda en az 3 ilan olan aylar gösterilir; veri topladıkça uzar.</p>
+    <div id="trendBox"></div>
   </div>
 </section>
 
@@ -256,7 +265,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <p class="mute">Arsa Radarı iki parçadan oluşur: telefonundaki Firefox'ta çalışan <b>Toplayıcı</b> ilanları sitelerden kaydeder, bu <b>Panel</b> onları karşılaştırır ve en uygun olanları öne çıkarır.</p>
     <div class="flow"><div><b>1</b>Sitede gez</div><div><b>2</b>Kaydet</div><div><b>3</b>Panele aktar</div><div><b>4</b>Karşılaştır</div></div>
   </div>
-  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-deger">Değerleme</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a class="gh-only" href="#r-esitle">Eşitleme</a><a href="#r-sorun">Sorun çözme</a></nav>
+  <nav class="toc" aria-label="Rehber bölümleri"><a href="#r-kurulum">İlk kurulum</a><a href="#r-gunluk">Günlük kullanım</a><a href="#r-deger">Değerleme</a><a href="#r-karar">Karar araçları</a><a href="#r-okuma">Ekranı okumak</a><a href="#r-guncelle">Güncelleme</a><a class="gh-only" href="#r-esitle">Eşitleme</a><a href="#r-sorun">Sorun çözme</a></nav>
 
   <div class="panel" id="r-kurulum">
     <h2>İlk kurulum <span class="mute" style="font-size:14px;font-weight:500">· bir kez, 5 dakika</span></h2>
@@ -297,6 +306,21 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     <p class="mute" style="font-size:13.5px">Tahmin <b>ilan fiyatlarına</b> dayanır; gerçek satışlar çoğu zaman pazarlıkla daha düşük kapanır. İmar, yol, su, eğim ve hisse durumu değeri değiştirir. Resmi değer için lisanslı ekspertiz gerekir.</p>
   </div>
 
+  <div class="panel" id="r-karar">
+    <h2>Karar araçları</h2>
+    <p class="mute" style="margin-top:0">Bir ilana dokununca açılan ayrıntıda, fiyat kıyasının altında sırayla şunlar var:</p>
+    <ol class="stp">
+      <li><b class="t">Pazarlık</b><p>Açılış teklifi, hedef ve üst sınır. Hesap; arsanın <b>gerçek bekleme süresine</b> (silinip yeni numarayla konan eski ilanları da sayar), fiyat indirimlerine, bölgeye göre pahalılığa ve risklere dayanır. Sezgiseldir; taban payı Veri → Maliyet ve pazarlık ayarlarından değişir.</p></li>
+      <li><b class="t">Toplam maliyet</b><p>İlan fiyatına tapu harcı, döner sermaye ve (emlakçıdan ise) hizmet bedeli eklenir. Elektrik hattı, çit ve sondaj için Veri sekmesine kendi birim fiyatlarını girersen onlar da eklenir. Yol açma, ifraz gibi kalemleri ilanın içinden elle ekleyebilirsin.</p></li>
+      <li><b class="t">Risk taraması</b><p>İlan metninden (yolu yok, şerh, haciz, mera, sit…), tapu bilgisinden (hisseli, 5403 bölünme sınırı) ve haritadan (koruma alanı, orman, sahil şeridi, dere) otomatik çıkar. Kırmızı “Ciddi”, sarı “Dikkat” demek. Tapu kaydının yerini tutmaz.</p></li>
+      <li><b class="t">İmar ihtimali</b><p>0–100 puan: yerleşime yakınlık, çevredeki bina sayısı, yol, yakındaki imarlı ilanlar ve ilan metnindeki işaretler. <b>Fiyattaki imar beklentisi</b> satıcının imarı ne kadar fiyata kattığını gösterir: %0 tarla fiyatı, %100 imarlı fiyatı. Puan plan kararı değildir; kontrol listesindeki “İmar ve statü” maddelerini doldurdukça güçlenir.</p></li>
+      <li><b class="t">Kontrol listesi</b><p>Tapu, imar ve saha maddelerini Evet / Hayır diye işaretle. Cevaplar risk ve imar puanına yansır, diğer cihazınla eşitlenir.</p></li>
+      <li><b class="t">Saha ve gezi</b><p>“Gezi listesine ekle” dediğin arsalar İlanlar’daki <span class="kbd">Gezi</span> düğmesinde en kısa sırayla dizilir; tek dokunuşla Google Haritalar’da rota açılır. Arsadayken <span class="kbd">📍 Sahadayım</span> telefonun konumunu ve notunu kaydeder; “Arsanın konumu yap” dersen mesafeler o noktaya göre yeniden hesaplanır.</p></li>
+      <li><b class="t">İklim ve trend</b><p>Çevre bölümünde 10 yıllık iklim özeti var: bağcılıkta kullanılan Winkler bölgesi, ortalama son ilkbahar donu, yağış ve güneşlenme. Bölge sekmesindeki <b>Fiyat trendi</b> seçili ilçede ay ay medyan m² fiyatını gösterir; veri topladıkça uzar.</p></li>
+    </ol>
+    <p class="mute" style="font-size:13.5px">Yeni harita ve iklim verisi için toplayıcı 0.6.0 gerekir. Eski ilanlarda bu bilgiler yoksa Firefox’ta toplayıcıda ⋯ → “Konum ve mesafeleri hesapla”yı çalıştır ya da panelde Veri → “Eksik çevre bilgilerini hesapla”ya dokun.</p>
+  </div>
+
   <div class="panel" id="r-okuma">
     <h2>Ekranı okumak</h2>
     <div class="gl">
@@ -305,7 +329,10 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       <div><span class="lowc" style="font-size:14px;font-weight:600">az veri</span><span>Kıyaslanacak yeterli ilan yok, sonuç zayıf. O bölgeden daha çok ilan topladıkça düzelir.</span></div>
       <div><span class="badge" style="color:var(--good);width:46px;height:46px;font-size:16px"><div>78</div></span><span>Seçtiğin profile göre 100 üzerinden puan: fiyat, çevre ve araziyi birlikte değerlendirir.</span></div>
       <div><span class="tag cev">≈Irmak 2 km</span><span>Mavi etiketler çevre bilgisidir. “≈” köy merkezinden ölçülmüş yaklaşık değer demektir.</span></div>
-      <div><span class="tag st">Pazarlığa açık</span><span>Fiyatı düşmüş ya da 4 aydan uzun süredir satılamamış.</span></div>
+      <div><span class="tag st">Pazarlığa açık</span><span>Fiyatı düşmüş, silinip yeniden konmuş ya da 4 aydan uzun süredir satılamamış.</span></div>
+      <div><span class="tag st">Silinip yeniden yayınlanmış</span><span>Aynı arsanın daha önce başka numarayla ilanı vardı; gerçek bekleme süresi ilk ilandan sayılır.</span></div>
+      <div><span class="tag warn">⚠ 2 ciddi risk</span><span>Risk taramasında kırmızı madde var; ayrıntıda neler olduğunu gör.</span></div>
+      <div><span class="tag cev">İmar ihtimali 55</span><span>Tarla ya da bağ için 100 üzerinden imar ihtimali işareti (30 ve üstü gösterilir).</span></div>
       <div><span class="tag drop">3 sitede ilanı var</span><span>Aynı arsa birden fazla ilanda; detayda hepsinin fiyatını yan yana görürsün.</span></div>
       <div><span class="tag warn">Fiyat şüpheli</span><span>Bölgeye göre aşırı düşük veya yüksek; hisseli satış ya da yazım hatası olabilir.</span></div>
     </div>
@@ -360,6 +387,28 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       <p style="margin:0 0 8px;font-size:14px">Bağlı depo: <b id="syncRepoAd"></b>. Panel açıldığında ve her değişiklikten birkaç saniye sonra kendiliğinden eşitlenir.</p>
       <div class="row"><button class="btn pri" id="syncSimdi" type="button">Şimdi eşitle</button><button class="btn danger" id="syncKes" type="button">Bağlantıyı kaldır</button></div>
     </div>
+  </div>
+  <div class="panel">
+    <h2>Maliyet ve pazarlık ayarları</h2>
+    <p class="mute" style="font-size:13.5px;margin-top:0">Toplam maliyet ve teklif önerisi bunlarla hesaplanır. Birim fiyatları kendi aldığın tekliflerle doldur; boş bırakılanlar hesaba girmez. Ayarlar diğer cihazınla eşitlenir.</p>
+    <div class="grid2" id="ayarForm">
+      <div class="f"><label for="a_tapuHarci">Tapu harcı, alıcı payı (%)</label><input id="a_tapuHarci" inputmode="decimal"></div>
+      <div class="f"><label for="a_doner">Döner sermaye (₺)</label><input id="a_doner" inputmode="numeric"></div>
+      <div class="f"><label for="a_komisyon">Emlakçı payı, alıcı (%)</label><input id="a_komisyon" inputmode="decimal"></div>
+      <div class="f"><label for="a_kdv">KDV (%)</label><input id="a_kdv" inputmode="decimal"></div>
+      <div class="f"><label for="a_elektrikTLm">Elektrik hattı (₺/metre)</label><input id="a_elektrikTLm" inputmode="numeric" placeholder="boş"></div>
+      <div class="f"><label for="a_citTLm">Çit (₺/metre)</label><input id="a_citTLm" inputmode="numeric" placeholder="boş"></div>
+      <div class="f"><label for="a_sondaj">Su / sondaj (₺, suyu olmayanlara)</label><input id="a_sondaj" inputmode="numeric" placeholder="boş"></div>
+      <div class="f"><label for="a_pazarTaban">Taban pazarlık payı (%)</label><input id="a_pazarTaban" inputmode="decimal"></div>
+    </div>
+    <div class="row"><button class="btn pri" id="ayarKaydetBtn" type="button">Kaydet</button><button class="btn" id="ayarSifirla" type="button">Varsayılana dön</button></div>
+    <p class="mute" style="font-size:12.5px">Varsayılanlar: tapu harcı binde 20 (alıcı payı), emlakçı KDV hariç %2 (toplam üst sınır %4, aksi yazılmadıkça eşit paylaşılır), döner sermaye yöreye göre değiştiği için yaklaşık bir tutar. İşlemden önce tapu müdürlüğünden teyit et.</p>
+  </div>
+  <div class="panel gh-only">
+    <h2>Çevre bilgisini tamamla</h2>
+    <p class="mute" style="font-size:13.5px;margin-top:0">Çevre bilgisi eksik ya da eski (imar, koruma alanı, iklim verisi olmayan) ilanları toplayıcı üzerinden hesaplar. Diğer cihazdan gelen ilanlar için de çalışır. Toplayıcının kurulu olduğu Firefox’ta çalışır; ilan başına birkaç saniye sürer.</p>
+    <div class="row"><button class="btn" id="cevreToplu" type="button">Eksik çevre bilgilerini hesapla</button></div>
+    <p class="mute" id="cevreTopluDurum" style="font-size:13.5px"></p>
   </div>
   <div class="panel">
     <h2>Toplayıcıdan ilan aktar</h2>
@@ -421,7 +470,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.5.6
+// @version      0.6.0
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -450,12 +499,13 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 // @connect      emlakjet.com
 // @connect      hepsiemlak.com
 // @connect      api.open-meteo.com
+// @connect      archive-api.open-meteo.com
 // @run-at       document-idle
 // ==/UserScript==
 
 (function () {
   'use strict';
-  const SURUM = '0.5.6';
+  const SURUM = '0.6.0';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -516,6 +566,39 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       su: /kuyu|sulu|şebeke suyu|su mevcut|suyu var/.test(s),
     };
   }
+  /* İlan metnindeki risk ve imar ifadeleri: panel bunları kodla gösterir (metnin kendisi saklanmaz) */
+  const ISARET = {
+    yolyok: /yolu?\s+(yok|bulunmamakta|bulunmuyor|olmayan)|yolsuz|yola\s+cephesi\s+(yok|bulunmamakta)|yol\s+hakkı\s+yok/,
+    kadastroyolu: /kadastro(\s+|-)yolu/,
+    serh: /şerh/, haciz: /haciz|hacizli|icralık|icradan\s+satılık|icra\s+kayd/, ipotek: /ipotekli|ipotek\s+(var|mevcut)/,
+    tapusuz: /tapusuz|tahsisli|tapu\s+tahsis|zilliyet|hisse\s+senedi\s+ile|senetle\s+satış|noter\s+satış/,
+    elbirligi: /elbirliği|intikal(i)?\s+(yapılmamış|yok|yapılacak)|veraset|mirasçı/,
+    mera: /(^|[^a-zçğıöşü])mera(sı|ya|da|lık)?([^a-zçğıöşü]|$)/, orman: /orman(a)?\s+(sınır|bitişik|içinde|vasıflı)|2\s*b\s+arazi|2b\s/,
+    sit: /sit\s+alan|arkeolojik/, taskin: /dere\s+yatağı|taşkın/, zeytin: /zeytinlik|zeytin\s+ağac/,
+    imar18: /18\.?\s*madde|imar\s+uygulaması|düzenleme\s+ortaklık|(^|[^a-zçğıöşü])dop([^a-zçğıöşü]|$)/, kooperatif: /kooperatif/,
+    imarsinir: /imar\s+sınır|imara\s+(sıfır|bitişik|komşu|yakın|çok\s+yakın)|imar(a)?\s+(açılacak|açılması|girecek|alınacak)|imar\s+çalışma|plana?\s+(dahil|içinde|girecek)|imarlı\s+parsellere\s+(komşu|bitişik)|imar\s+bekleniyor/,
+    yapiizni: /(bağ\s*evi|tarım\s*evi|ev|bina|konut|ahşap\s+ev)\s+(yapılabilir|yapma\s+izni|yapımına\s+uygun)|%\s*5\s+(emsal|yapı)|yapılaşmaya\s+uygun/,
+  };
+  function metinOzet(metin) {
+    const s = (metin || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ');
+    const isaret = Object.keys(ISARET).filter((k) => ISARET[k].test(s));
+    let hisseOran = '';
+    const m = s.match(/(\d+)\s*\/\s*(\d+)\s*(hisse|pay)/) || s.match(/(hisse|pay)(si|sı)?\s*:?\s*(\d+)\s*\/\s*(\d+)/) || s.match(/%\s*(\d+)\s*(hisse|pay)/) || s.match(/(hisse|pay)(si|sı)?\s*%\s*(\d+)/);
+    if (m) hisseOran = m[0].replace(/\s+/g, ' ').trim();
+    const harf = s.replace(/[^a-zçğıöşü]/g, '').slice(0, 600);
+    let h = 5381; for (let i = 0; i &lt; harf.length; i++) h = ((h &lt;&lt; 5) + h + harf.charCodeAt(i)) | 0;
+    return { isaret, hisseOran, ahash: harf.length > 60 ? (h >>> 0).toString(36) : '' };
+  }
+  function fotoSayisi() {
+    const t = T(D.body).slice(0, 200000);
+    const m = t.match(/(\d{1,3})\s*fotoğraf/i) || t.match(/\b1\s*\/\s*(\d{1,3})\b/);
+    return m ? +m[1] : null;
+  }
+  function saticiAdi() {
+    const a = D.querySelector('a[href*="/emlak-ofisleri/"],a[href*="/emlak-ofisi/"],[class*=storeName],[class*=store-name],[class*=firm-name],[class*=firmName],[class*=owner-name],[class*=ownerName],[class*=realtor-name],.username-info-area h5,.storeInfo h3');
+    return a ? T(a).slice(0, 60) : '';
+  }
+
   /* Ayrıştırıcılar D (belge) ve L (adres) üzerinden çalışır; böylece arka planda indirilen sayfalarda da kullanılabilir. */
   let D = document, L = location;
   function belgeIle(doc, url, fn) {
@@ -568,7 +651,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
   function kayit(o) {
     return Object.assign({ kaynak: CUR, no: '', url: '', baslik: '', il: '', ilce: '', mah: '', m2: null, fiyat: null, vasif: 'Diğer', tapu: 'Bilinmiyor',
-      ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste' }, o);
+      ada: '', parsel: '', lat: null, lon: null, kimden: '', ilanT: '', yol: false, elektrik: false, su: false, aktif: true, seviye: 'liste',
+      isaret: [], hisseOran: '', ahash: '', foto: null, satici: '' }, o);
   }
 
   const P = {
@@ -593,7 +677,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
           m2: sayi(al(e, 'Metrekare', 'Brüt Metrekare', 'Net Metrekare')), fiyat,
           vasif: vasifBul(al(e, 'İmar Durumu'), al(e, 'Kategori')), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
           ada: al(e, 'Ada'), parsel: al(e, 'Parsel'), lat, lon, kimden: sahibi, ilanT: tarih(al(e, 'İlan Güncelleme Tarihi', 'İlan Tarihi')),
-          ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+          ...bayraklar(aciklama + ' ' + h1), ...metinOzet(aciklama + ' ' + h1), foto: fotoSayisi(), satici: saticiAdi(), seviye: 'detay' });
       },
       kartlar() {
         const vasif = vasifBul(L.pathname.replace(/-/g, ' '));
@@ -624,7 +708,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         if (!ld) return g;
         const b = heKayit(ld);
         return kayit({ ...g, ...Object.fromEntries(Object.entries(b).filter(([k, v]) => v !== '' &amp;&amp; v != null &amp;&amp; !(k === 'vasif' &amp;&amp; v === 'Diğer') &amp;&amp; !(k === 'tapu' &amp;&amp; v === 'Bilinmiyor') &amp;&amp; typeof v !== 'boolean')),
-          ada: g.ada, parsel: g.parsel, ilanT: g.ilanT, lat: g.lat, lon: g.lon, tapu: g.tapu !== 'Bilinmiyor' ? g.tapu : b.tapu, seviye: 'detay' });
+          ada: g.ada, parsel: g.parsel, ilanT: g.ilanT, lat: g.lat, lon: g.lon, tapu: g.tapu !== 'Bilinmiyor' ? g.tapu : b.tapu,
+          isaret: g.isaret, hisseOran: g.hisseOran, ahash: g.ahash, foto: g.foto, satici: g.satici || b.satici, seviye: 'detay' });
       },
       kartlar() {
         const ld = heLD();
@@ -691,7 +776,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     const ad = x.name || '';
     return kayit({ no, url: url.startsWith('http') ? url : L.origin + path, baslik: ad, il: (il || '').trim(), ilce: (ilce || '').trim(), mah: (mahP || '').trim(),
       m2: area ? +area.value : alanBul(ad), fiyat: x.offers ? +x.offers.price : null, vasif: HE_TIP[seg] || vasifBul(seg.replace(/-/g, ' '), ad),
-      tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', ...bayraklar(ad) });
+      tapu: tapuBul('', ad), kimden: seller ? (/^sahibinden$/i.test(seller) ? 'Sahibinden' : 'Emlakçı') : '', satici: seller &amp;&amp; !/^sahibinden$/i.test(seller) ? String(seller).slice(0, 60) : '', ...bayraklar(ad) });
   }
   function sbTrack() {
     const s = D.getElementById('gaPageViewTrackingData'); if (!s) return null;
@@ -715,7 +800,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       m2: sayi(al(e, 'm²', 'm2', 'Metrekare', 'Brüt / Net M2', 'Brüt m²', 'Net m²', 'Net Alan', 'Alan')) || alanBul(h1), fiyat,
       vasif: vasifBul(al(e, 'İmar Durumu', 'Emlak Tipi', 'Kategori'), h1), tapu: tapuBul(al(e, 'Tapu Durumu'), aciklama),
       ada: al(e, 'Ada No', 'Ada'), parsel: al(e, 'Parsel No', 'Parsel'), lat, lon, kimden: al(e, 'Kimden'), ilanT: tarih(al(e, 'İlan Tarihi', 'İlan Güncelleme Tarihi', 'Son Güncelleme Tarihi')),
-      ...bayraklar(aciklama + ' ' + h1), seviye: 'detay' });
+      ...bayraklar(aciklama + ' ' + h1), ...metinOzet(aciklama + ' ' + h1), foto: fotoSayisi(), satici: saticiAdi(), seviye: 'detay' });
   }
   function genelKartlar(rx) {
     const seen = new Set();
@@ -744,7 +829,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       if (last.fiyat !== r.fiyat) { if (r.fiyat &lt; last.fiyat) dusen++; cur.hist.push({ t, fiyat: r.fiyat }); cur.fiyat = r.fiyat; cur.guncel = now(); degisen++; }
       for (const f of Object.keys(r)) {
         const v = r[f];
-        if (v === '' || v == null || f === 'hist') continue;
+        if (v === '' || v == null || f === 'hist' || (Array.isArray(v) &amp;&amp; (r.seviye !== 'detay' || JSON.stringify(v) === JSON.stringify(cur[f])))) continue;
         if ((f === 'vasif' &amp;&amp; v === 'Diğer') || (f === 'tapu' &amp;&amp; v === 'Bilinmiyor') || (f === 'seviye' &amp;&amp; cur.seviye === 'detay')) continue;
         if (typeof v === 'boolean' &amp;&amp; !v &amp;&amp; cur[f]) continue;
         if (cur[f] !== v) { cur[f] = v; if (r.seviye === 'detay') cur.guncel = now(); }
@@ -760,7 +845,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.osm.ch/api/interpreter'];
   let iyiOverpass = GM_getValue('iyiOverpass', null);
   let sonHata = '';
-  const YARICAP = { deniz: 60000, gol: 20000, irmak: 15000, dere: 3000, anaYol: 20000, yol: 8000, koy: 15000, kasaba: 40000, market: 10000, hastane: 40000, elektrik: 3000 };
+  const YARICAP = { deniz: 60000, gol: 20000, irmak: 15000, dere: 3000, anaYol: 20000, yol: 8000, koy: 15000, kasaba: 40000, market: 10000, hastane: 40000, elektrik: 3000, konutAlan: 3000 };
+  const CEVRE_SURUM = 2;
   const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
   function istek(o) {
     return new Promise((res, rej) => GM_xmlhttpRequest({ method: o.method || 'GET', url: o.url, data: o.data, headers: o.headers || {}, timeout: o.timeout || 60000,
@@ -814,13 +900,14 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     if (t.shop) return 'market';
     if (t.amenity === 'hospital') return 'hastane';
     if (t.power === 'line') return 'elektrik';
+    if (t.landuse === 'residential') return 'konutAlan';
     return null;
   }
   async function mesafeler(p) {
-    const ob = onbellek(), k = `m:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+    const ob = onbellek(), k = `m${CEVRE_SURUM}:${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     if (ob[k]) return ob[k];
     const A = (r) => `(around:${r},${p.lat},${p.lon})`, Y = YARICAP;
-    const q = `[out:json][timeout:60];(way["natural"="coastline"]${A(Y.deniz)};way["natural"="water"]["water"~"lake|reservoir|lagoon"]${A(Y.gol)};relation["natural"="water"]["water"~"lake|reservoir"]${A(Y.gol)};way["waterway"="river"]${A(Y.irmak)};way["waterway"~"^(stream|canal)$"]${A(Y.dere)};way["highway"~"^(motorway|trunk|primary)$"]${A(Y.anaYol)};way["highway"~"^(secondary|tertiary)$"]${A(Y.yol)};node["place"~"^(village|hamlet|suburb|neighbourhood)$"]${A(Y.koy)};node["place"~"^(town|city)$"]${A(Y.kasaba)};node["shop"~"^(supermarket|convenience)$"]${A(Y.market)};nwr["amenity"="hospital"]${A(Y.hastane)};way["power"="line"]${A(Y.elektrik)};);out geom qt;`;
+    const q = `[out:json][timeout:60];(way["natural"="coastline"]${A(Y.deniz)};way["natural"="water"]["water"~"lake|reservoir|lagoon"]${A(Y.gol)};relation["natural"="water"]["water"~"lake|reservoir"]${A(Y.gol)};way["waterway"="river"]${A(Y.irmak)};way["waterway"~"^(stream|canal)$"]${A(Y.dere)};way["highway"~"^(motorway|trunk|primary)$"]${A(Y.anaYol)};way["highway"~"^(secondary|tertiary)$"]${A(Y.yol)};node["place"~"^(village|hamlet|suburb|neighbourhood)$"]${A(Y.koy)};node["place"~"^(town|city)$"]${A(Y.kasaba)};node["shop"~"^(supermarket|convenience)$"]${A(Y.market)};nwr["amenity"="hospital"]${A(Y.hastane)};way["power"="line"]${A(Y.elektrik)};way["landuse"="residential"]${A(Y.konutAlan)};);out geom qt;way["building"](around:500,${p.lat},${p.lon});out count;is_in(${p.lat},${p.lon})->.a;(area.a["boundary"~"^(protected_area|national_park)$"];area.a["leisure"="nature_reserve"];area.a["landuse"~"^(forest|residential|military|farmland|vineyard|orchard|meadow)$"];area.a["natural"="wood"];area.a["military"];);out tags;`;
     await bekle(1500);
     let t = null;
     const sira = iyiOverpass ? [iyiOverpass, ...OVERPASS.filter((u) => u !== iyiOverpass)] : OVERPASS;
@@ -836,9 +923,20 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       }
     }
     if (!t) throw new Error(sonHata || 'Overpass yanıt vermedi');
-    const j = JSON.parse(t), out = {}, ad = {};
+    const j = JSON.parse(t), out = {}, ad = {}, ic = { korumaIc: false, korumaAd: '', ormanIc: false, askeriIc: false, konutIc: false, osmKullanim: '' };
+    let bina500 = null;
     for (const el of j.elements || []) {
-      const s = sinif(el.tags || {}); if (!s) continue;
+      const tg = el.tags || {};
+      if (el.type === 'count') { bina500 = +(tg.ways || tg.total || 0); continue; }
+      if (el.type === 'area') {
+        if (/^(protected_area|national_park)$/.test(tg.boundary || '') || tg.leisure === 'nature_reserve') { ic.korumaIc = true; ic.korumaAd = ic.korumaAd || tg.name || tg.protection_title || ''; }
+        if (tg.landuse === 'forest' || tg.natural === 'wood') ic.ormanIc = true;
+        if (tg.landuse === 'military' || tg.military) ic.askeriIc = true;
+        if (tg.landuse === 'residential') ic.konutIc = true;
+        if (/^(farmland|vineyard|orchard|meadow)$/.test(tg.landuse || '')) ic.osmKullanim = { farmland: 'tarla', vineyard: 'bağ', orchard: 'bahçe', meadow: 'çayır/otlak' }[tg.landuse];
+        continue;
+      }
+      const s = sinif(tg); if (!s) continue;
       let d = Infinity;
       if (el.type === 'node') d = mesafeNoktaParca(p, el, el);
       else if (el.geometry) d = enYakin(p, el.geometry);
@@ -847,7 +945,8 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       if (d &lt; (out[s] ?? Infinity)) { out[s] = Math.round(d); if (el.tags &amp;&amp; el.tags.name) ad[s] = el.tags.name; }
     }
     for (const s in YARICAP) if (!(s in out)) out[s] = null; /* null: yarıçap içinde yok */
-    const v = { ...out, adlar: ad };
+    if (ic.konutIc) out.konutAlan = 0;
+    const v = { ...out, ...ic, bina500, adlar: ad };
     const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
     return v;
   }
@@ -869,13 +968,39 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
     const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
     return v;
   }
+  /* İklim: Open-Meteo arşivi (ERA5 tabanlı, ~10 km), 2015–2024 günlük veriden 10 yıllık özet */
+  async function iklim(p) {
+    const ob = onbellek(), k = `i:${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+    if (ob[k]) return ob[k];
+    await bekle(800);
+    const j = JSON.parse(await istekTekrar({ url: `https://archive-api.open-meteo.com/v1/archive?latitude=${p.lat.toFixed(4)}&amp;longitude=${p.lon.toFixed(4)}&amp;start_date=2015-01-01&amp;end_date=2024-12-31&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration&amp;timezone=Europe%2FIstanbul`, timeout: 90000 }));
+    const d = j.daily; if (!d || !d.time) return null;
+    const yil = {};
+    d.time.forEach((t, i) => {
+      const y = t.slice(0, 4), md = t.slice(5), a = yil[y] || (yil[y] = { gdd: 0, yagis: 0, gunes: 0, sonDon: null, ilkDon: null, n: 0 });
+      const mx = d.temperature_2m_max[i], mn = d.temperature_2m_min[i]; if (mx == null || mn == null) return; a.n++;
+      if (md >= '04-01' &amp;&amp; md &lt;= '10-31') a.gdd += Math.max(0, (mx + mn) / 2 - 10);
+      a.yagis += d.precipitation_sum[i] || 0; a.gunes += (d.sunshine_duration[i] || 0) / 3600;
+      if (mn &lt;= 0) { if (md &lt; '07-01') a.sonDon = md; else if (!a.ilkDon) a.ilkDon = md; }
+    });
+    const Y = Object.values(yil).filter((a) => a.n > 350); if (Y.length &lt; 5) return null;
+    const ort = (f) => Y.reduce((s, a) => s + f(a), 0) / Y.length;
+    const gun = (md) => { if (!md) return null; const [m, dd] = md.split('-').map(Number); return Math.round((Date.UTC(2021, m - 1, dd) - Date.UTC(2021, 0, 1)) / 864e5) + 1; };
+    const sd = Y.map((a) => gun(a.sonDon)).filter((x) => x != null), id = Y.map((a) => gun(a.ilkDon)).filter((x) => x != null);
+    const v = { yil: Y.length, gdd: Math.round(ort((a) => a.gdd)), yagis: Math.round(ort((a) => a.yagis)), gunes: Math.round(ort((a) => a.gunes)),
+      sonDon: sd.length ? Math.round(sd.reduce((s, x) => s + x, 0) / sd.length) : null, sonDonMayis: Y.filter((a) => a.sonDon &amp;&amp; a.sonDon >= '05-01').length,
+      ilkDon: id.length ? Math.round(id.reduce((s, x) => s + x, 0) / id.length) : null, ilkDonEkimOnce: Y.filter((a) => a.ilkDon &amp;&amp; a.ilkDon &lt; '10-15').length, kaynak: 'Open-Meteo arşivi 2015–2024' };
+    const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2);
+    return v;
+  }
   async function cevreHesapla(rec) {
     let p = rec.lat &amp;&amp; rec.lon ? { lat: +rec.lat, lon: +rec.lon, kesinlik: 'ilan' } : await geokod(rec);
     if (!p) return { hata: 'konum bulunamadı' };
     let m = null, mHata = '';
     try { m = await mesafeler(p); } catch (e) { mHata = e.message; sonHata = e.message; }
     const a = await arazi(p).catch((e) => { sonHata = e.message; return null; });
-    return { t: today(), lat: p.lat, lon: p.lon, kesinlik: p.kesinlik, ...(m || {}), ...(a || {}), ...(m ? {} : { mesafeHata: mHata || 'mesafe servisi yanıt vermedi' }) };
+    const ik = await iklim(p).catch((e) => { sonHata = e.message; return null; });
+    return { v: CEVRE_SURUM, t: today(), lat: p.lat, lon: p.lon, kesinlik: p.kesinlik, ...(m || {}), ...(a || {}), ...(ik ? { iklim: ik } : {}), ...(m ? {} : { mesafeHata: mHata || 'mesafe servisi yanıt vermedi' }) };
   }
   async function baglantiTesti() {
     const testler = [
@@ -885,6 +1010,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
       ...OVERPASS.slice(1).map((u) => [`Mesafe yedek (${new URL(u).host.split('.').slice(-2, -1)[0]})`, u + '?data=' + encodeURIComponent('[out:json];node["place"="town"](around:2000,38.63,34.91);out 1;')]),
       ['Rakım (OpenTopoData)', 'https://api.opentopodata.org/v1/srtm30m?locations=38.63,34.91'],
       ['Rakım yedek (Open-Meteo)', 'https://api.open-meteo.com/v1/elevation?latitude=38.63&amp;longitude=34.91'],
+      ['İklim (Open-Meteo arşivi)', 'https://archive-api.open-meteo.com/v1/archive?latitude=38.63&amp;longitude=34.91&amp;start_date=2024-01-01&amp;end_date=2024-01-02&amp;daily=temperature_2m_min'],
     ];
     toast('Bağlantı testi yapılıyor…', 30000);
     const sonuc = [];
@@ -899,7 +1025,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   async function cevreKuyruk(sadece, bildir, sessiz) {
     const B = bildir || toast;
     if (cevreCalisiyor) { B('Hesaplama zaten sürüyor.'); return; }
-    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) &amp;&amp; (!r.cevre || r.cevre.hata || r.cevre.mesafeHata) &amp;&amp; r.m2 > 0 &amp;&amp; (r.lat || r.ilce));
+    const d = db(), list = Object.values(d).filter((r) => (sadece ? sadece.includes(r.kaynak + ':' + r.no) : true) &amp;&amp; (!r.cevre || r.cevre.hata || r.cevre.mesafeHata || (r.cevre.v || 1) &lt; CEVRE_SURUM) &amp;&amp; r.m2 > 0 &amp;&amp; (r.lat || r.ilce));
     if (!list.length) { if (!sadece &amp;&amp; !sessiz) B('Tüm kayıtların çevre bilgisi hesaplanmış.'); return; }
     cevreCalisiyor = true; let ok = 0, hata = 0, kismi = 0;
     for (const [i, r] of list.entries()) {
@@ -1271,6 +1397,14 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
         cevap({ ilan: { ...rec, guncel: undefined } }); gonder();
       } catch (er) { cevap({ hata: er.message }); }
     });
+    /* panel: tek bir kayıt için çevre bilgisi (GPS ile düzeltilmiş konum ya da diğer cihazdan gelen kayıt) */
+    document.addEventListener('arsa-radar-cevre-iste', async (e) => {
+      let o = {}; try { o = JSON.parse(e.detail); } catch (x) { return; }
+      const cevap = (v) => document.dispatchEvent(new CustomEvent('arsa-radar-cevre-geldi', { detail: JSON.stringify({ id: o.id, ...v }) }));
+      try { const c = await cevreHesapla(o); cevap(c.hata ? { hata: c.hata } : { cevre: c }); }
+      catch (er) { cevap({ hata: er.message }); }
+    });
+    kok.dataset.arCevre = '1';
     document.addEventListener('arsa-radar-takip-guncelle', async () => {
       try { const oz = await takipGuncelle(bildir); if (oz) bildir('BİTTİ|' + oz.join('\n')); gonder(); }
       catch (e) { bildir('Hata: ' + e.message); }
@@ -1406,7 +1540,8 @@ function gruplar(list){
       const parsel=x.ada&&x.parsel&&y.ada&&y.parsel;
       if(parsel&&(x.ada!==y.ada||x.parsel!==y.parsel))continue;
       const mx=yer(x.mah),my=yer(y.mah),mahOk=!mx||!my||mx===my||mx.includes(my)||my.includes(mx);
-      const fOk=Math.abs(x.fiyat-y.fiyat)/Math.max(x.fiyat,y.fiyat)<=0.15;
+      const tamAyni=(x.kaynak===y.kaynak&&Math.abs(x.m2-y.m2)<=Math.max(1,x.m2*.001)&&mx&&my&&mx===my)||(x.ahash&&x.ahash===y.ahash);
+      const fOk=Math.abs(x.fiyat-y.fiyat)/Math.max(x.fiyat,y.fiyat)<=(tamAyni?0.35:0.15);
       if(mahOk&&(parsel||fOk))par.set(f(x.id),f(y.id));
     }}
   const g={};for(const r of list)(g[f(r.id)]||(g[f(r.id)]=[])).push(r);return Object.values(g);
@@ -1443,20 +1578,22 @@ function analyze(){
     if(lab.startsWith(r.il)&&!yerel){r.ref.guven='düşük';r.ref.lab+=` (${r.ilce}'de yeterli kıyas yok)`}
     r.firsat=1-tlm2(r)/exp;
   }
-  for(const r of state){const gun=gunOnce(r.ilanT);r.pazarlik=!!(r.aktif&&(drop(r)>0.02||(gun!=null&&gun>=120)))}
+  beklemeHesapla(new Map(state.map(r=>[r.id,r])));
+  for(const r of state){const b=r.bek||{};r.pazarlik=!!(r.aktif&&(drop(r)>0.02||b.toplamDusus>0.02||b.yeniden||(b.gun!=null&&b.gun>=120)))}
   stats={C};
+  for(const r of state)r.imar=imarIhtimali(r);
 }
 
 /* ---------- çevre ve profil puanı (F5) ---------- */
-const CEV={deniz:['Deniz',60],gol:['Göl',20],irmak:['Irmak',15],dere:['Dere',3],anaYol:['Ana yol',20],yol:['Asfalt yol',8],koy:['Köy/mahalle',15],kasaba:['İlçe/kasaba',40],market:['Market',10],hastane:['Hastane',40],elektrik:['Elektrik hattı',3]};
+const CEV={konutAlan:['Yerleşim alanı',3],deniz:['Deniz',60],gol:['Göl',20],irmak:['Irmak',15],dere:['Dere',3],anaYol:['Ana yol',20],yol:['Asfalt yol',8],koy:['Köy/mahalle',15],kasaba:['İlçe/kasaba',40],market:['Market',10],hastane:['Hastane',40],elektrik:['Elektrik hattı',3]};
 const km=(m,lim)=>m==null?`>${lim} km`:m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})} km`;
 const yak=(m,olcek)=>m==null?0:Math.exp(-m/olcek);
 const su=c=>Math.min(c.irmak??Infinity,c.gol??Infinity)===Infinity?null:Math.min(c.irmak??Infinity,c.gol??Infinity);
 const PROFIL={
   'Genel':null,
-  'Bağ':{fiyat:.35,rakim:.15,egim:.1,baki:.15,yol:.15,su:.1},
+  'Bağ':{fiyat:.3,rakim:.1,egim:.1,baki:.1,yol:.1,su:.1,iklim:.2},
   'Yazlık':{fiyat:.3,deniz:.3,yol:.15,merkez:.1,market:.15},
-  'Yatırım':{fiyat:.5,yol:.2,merkez:.2,pazarlik:.1},
+  'Yatırım':{fiyat:.4,yol:.15,merkez:.15,pazarlik:.1,imar:.2},
   'Konut':{fiyat:.3,merkez:.25,market:.15,hastane:.1,yol:.2}
 };
 function bilesen(r,k){
@@ -1464,6 +1601,7 @@ function bilesen(r,k){
   switch(k){
     case 'fiyat':return r.firsat==null?null:Math.max(0,Math.min(1,.5+r.firsat));
     case 'pazarlik':return r.pazarlik?1:0;
+    case 'imar':return !r.imar?null:r.imar.imarli?.8:r.imar.p/100;
   }
   if(!c)return null;
   if(c.mesafeHata&&!/^(rakim|egim|baki)$/.test(k))return null;
@@ -1476,6 +1614,7 @@ function bilesen(r,k){
     case 'hastane':return yak(c.hastane,15000);
     case 'rakim':return c.rakim==null?null:c.rakim>=850&&c.rakim<=1350?1:Math.max(0,1-Math.abs(c.rakim-(c.rakim<850?850:1350))/500);
     case 'egim':return c.egim==null||c.kesinlik!=='ilan'?null:c.egim<2?.7:c.egim<=15?1:c.egim<=25?.6:.3;
+    case 'iklim':{const i=c.iklim;if(!i)return null;const w=winkler(i.gdd)[0];let v=w==='II'||w==='III'?1:w==='I'||w==='IV'?.7:.4;if(i.sonDonMayis>=3)v-=.25;else if(i.sonDonMayis>=1)v-=.1;return Math.max(0,v)}
     case 'baki':return !c.baki||c.kesinlik!=='ilan'?null:/^(G|GD|GB)$/.test(c.baki)?1:/^(D|B|Düz)$/.test(c.baki)?.7:.4;
   }
   return null;
@@ -1485,13 +1624,14 @@ function puan(r){
   for(const k in w){const v=bilesen(r,k);if(v==null){eksik+=w[k];continue}s+=v*w[k];t+=w[k]}
   if(t<.5)return null;return {p:Math.round(s/t*100),eksik:eksik>.15};
 }
-const CHIP_SIRA={'Genel':['su','yol','koy','rakim'],'Bağ':['rakim','baki','su','yol'],'Yazlık':['deniz','su','market','kasaba'],'Yatırım':['yol','kasaba','koy'],'Konut':['kasaba','market','hastane']};
+const CHIP_SIRA={'Genel':['su','yol','koy','rakim'],'Bağ':['rakim','iklim','baki','su','yol'],'Yazlık':['deniz','su','market','kasaba'],'Yatırım':['yol','kasaba','koy'],'Konut':['kasaba','market','hastane']};
 function cevreCips(r){
   const c=r.cevre;if(!c||c.hata)return '';const out=[],yx=c.kesinlik==='ilan'?'':'≈';
   for(const k of CHIP_SIRA[ui.profil]||CHIP_SIRA.Genel){
     if(k==='su'){const v=su(c);if(v!=null)out.push(`${yx}${c.irmak!=null&&(c.gol==null||c.irmak<=c.gol)?'Irmak':'Göl'} ${km(v)}`)}
     else if(k==='rakim'){if(c.rakim!=null)out.push(`${yx}${c.rakim.toLocaleString('tr-TR')} m rakım`)}
     else if(k==='baki'){if(c.baki&&c.kesinlik==='ilan')out.push(`${c.baki==='Düz'?'Düz arazi':c.baki+' cephe'}`)}
+    else if(k==='iklim'){if(c.iklim)out.push(`Winkler ${winkler(c.iklim.gdd)[0]} · son don ${doyTarih(c.iklim.sonDon)}`)}
     else if(k==='deniz'){if(!c.mesafeHata)out.push(`${yx}Deniz ${km(c.deniz,60)}`)}
     else if(c[k]!=null)out.push(`${yx}${CEV[k][0]} ${km(c[k])}`);
     if(out.length>=3)break;
@@ -1507,8 +1647,9 @@ function cevreBolum(r){
   const rows=c.mesafeHata?`<tr><td colspan="2" class="mute">Mesafeler hesaplanamadı (${esc(c.mesafeHata)}). Toplayıcıda “Konum ve mesafeleri hesapla”yı sonra tekrar çalıştır.</td></tr>`:Object.entries(CEV).map(([k,[l,lim]])=>`<tr><td>${l}${ad[k]?` <span class="mute">· ${esc(ad[k])}</span>`:''}</td><td class="n num">${c.kesinlik!=='ilan'&&c[k]!=null?'≈':''}${km(c[k],lim)}</td></tr>`).join('');
   const ar=c.rakim!=null?`<tr><td>Rakım</td><td class="n num">${c.kesinlik!=='ilan'?'≈':''}${c.rakim.toLocaleString('tr-TR')} m</td></tr>`+(c.kesinlik==='ilan'?`<tr><td>Eğim / bakı</td><td class="n num">%${String(c.egim).replace('.',',')} · ${esc(c.baki)}</td></tr>`:''):'';
   const p=puan(r);
+  const kis=c.v>=2&&!c.mesafeHata?`<tr><td>500 m içindeki bina</td><td class="n num">${c.bina500??'–'}</td></tr><tr><td>Haritadaki arazi kullanımı</td><td class="n">${[c.konutIc&&'yerleşim alanı',c.ormanIc&&'orman/ağaçlık',c.korumaIc&&('koruma alanı'+(c.korumaAd?': '+esc(c.korumaAd):'')),c.askeriIc&&'askeri alan',c.osmKullanim].filter(Boolean).join(', ')||'işaretli değil'}</td></tr>`:'';
   return `<div class="sec"><h3>Çevre</h3>${p?`<p style="margin:0 0 6px"><b>${ui.profil} puanı: ${p.p}/100</b>${p.eksik?' <span class="mute">(bazı bilgiler eksik)</span>':''}</p>`:''}
-  <table><tbody>${ar}${rows}</tbody></table><p class="mute" style="font-size:13px">${kes} Kaynak: OpenStreetMap, SRTM rakım verisi; hesap tarihi ${trD(c.t)}. Kuş uçuşu mesafelerdir.</p>
+  <table><tbody>${ar}${rows}${kis}</tbody></table>${iklimBolum(c)}${c.v>=2?'':'<p class="mute" style="font-size:13px">Bu çevre bilgisi eski sürümle hesaplandı: imar, koruma alanı ve iklim verisi yok. Toplayıcıda “Konum ve mesafeleri hesapla” ya da aşağıdaki “Çevre bilgisini güncelle” ile yenile.</p>'}<p class="mute" style="font-size:13px">${kes} Kaynak: OpenStreetMap, SRTM rakım verisi; hesap tarihi ${trD(c.t)}. Kuş uçuşu mesafelerdir.</p>
   <div class="row"><a class="btn sm" href="https://www.google.com/maps?q=${c.lat},${c.lon}" target="_blank" rel="noopener">Google Haritalar ↗</a><a class="btn sm" href="https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=14/${c.lat}/${c.lon}" target="_blank" rel="noopener">OpenStreetMap ↗</a></div></div>`;
 }
 /* altlıksız nokta haritası */
@@ -1551,9 +1692,312 @@ function haritaCiz(){
   box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="mapsvg" role="img" aria-label="Arsaların konum haritası">${g}${kmBar}</svg>`;
 }
 
+/* ---------- karar desteği: gerçek bekleme, pazarlık, toplam maliyet, risk, imar ihtimali, kontrol listesi, gezi ---------- */
+const AYAR0={tapuHarci:2,doner:6700,komisyon:2,kdv:20,elektrikTLm:'',citTLm:'',sondaj:'',pazarTaban:5,degisti:''};
+let ayar=(()=>{try{return {...AYAR0,...JSON.parse(localStorage.getItem('ar-ayar')||'{}')}}catch(e){return {...AYAR0}}})();
+function ayarKaydet(syncYok){try{localStorage.setItem('ar-ayar',JSON.stringify(ayar))}catch(e){}if(!syncYok&&typeof esitlePlanla==='function')esitlePlanla()}
+const yuzde=v=>'%'+(Math.round(v*1000)/10).toLocaleString('tr-TR');
+const yuv=v=>v>=1e6?Math.round(v/1e4)*1e4:Math.round(v/5e3)*5e3;
+const sureDir=g=>g==null?'?':g<45?`${g} gündür`:g<365?`${Math.round(g/30)} aydır`:`${(g/365).toLocaleString('tr-TR',{maximumFractionDigits:1})} yıldır`;
+const sureYaz=g=>g==null?'?':g<45?`${g} gün`:g<365?`${Math.round(g/30)} ay`:`${(g/365).toLocaleString('tr-TR',{maximumFractionDigits:1})} yıl`;
+const doyTarih=d=>{if(d==null)return '–';const t=new Date(Date.UTC(2021,0,d));return t.toLocaleDateString('tr-TR',{day:'numeric',month:'long',timeZone:'UTC'})};
+
+/* 1) gerçek bekleme süresi: aynı arsanın bütün ilanlarının (silinip yeniden konanlar dahil) en eskisi */
+function beklemeHesapla(byId){
+  for(const r of state){
+    const g=[r,...(r.kardes||[]).map(id=>byId.get(id))].filter(Boolean);
+    let ilkT=null;for(const x of g)for(const t of [x.ilk,x.ilanT])if(t&&(!ilkT||t<ilkT))ilkT=t;
+    const tum=g.flatMap(x=>(x.hist||[]).map(p=>({...p,k:x.kaynak}))).filter(p=>p.fiyat>0&&p.t).sort((a,b)=>a.t.localeCompare(b.t));
+    const ilkFiyat=tum.length?tum[0].fiyat:r.fiyat;
+    const ayniSite=g.filter(x=>x.kaynak===r.kaynak&&x.no&&x.no!==r.no);
+    const yeniden=ayniSite.some(x=>(x.ilk||'')<(r.ilk||'')&&(!x.aktif||(x.son||'')<(r.ilk||'')))||g.some(x=>x!==r&&!x.aktif&&(x.ilk||'')<(r.ilk||''));
+    const zirve=tum.length?Math.max(...tum.map(p=>p.fiyat)):r.fiyat;
+    r.bek={gun:gunOnce(ilkT),ilkT,ilkFiyat,zirve,yeniden,ilanSayisi:g.length,toplamDusus:zirve>r.fiyat?(zirve-r.fiyat)/zirve:0,
+      fiyatlar:g.filter(x=>x.aktif).length>1?{min:Math.min(...g.filter(x=>x.aktif).map(x=>x.fiyat)),max:Math.max(...g.filter(x=>x.aktif).map(x=>x.fiyat)),ucuz:g.filter(x=>x.aktif).sort((a,b)=>a.fiyat-b.fiyat)[0]}:null};
+  }
+}
+
+/* 2) risk taraması */
+const RISK_KOD={yolyok:['k','İlan metninde “yolu yok” ifadesi var'],tapusuz:['k','Tapusuz, tahsisli ya da senetle satış ifadesi var'],haciz:['k','Haciz veya icra ifadesi var'],
+  mera:['k','“Mera” ifadesi var: mera vasıflı yer özel mülk olarak satılamaz'],sit:['k','Sit alanı / arkeolojik alan ifadesi var: yapılaşma çok kısıtlı'],
+  serh:['s','Şerh ifadesi var: tapu kaydına bak'],ipotek:['s','İpotek ifadesi var: devirden önce kalkmalı'],elbirligi:['s','Miras / elbirliği ifadesi: intikal ve tüm mirasçıların onayı gerekebilir'],
+  orman:['s','Orman sınırı veya 2B ifadesi var: orman kadastrosuna bak'],taskin:['s','Dere yatağı / taşkın ifadesi var'],zeytin:['s','Zeytinlik: zeytinlik alanlarında yapı ve kullanım kısıtları var'],
+  imar18:['s','İmar uygulaması (18. madde / DOP) ifadesi: arazinin bir kısmı kamuya kesilebilir'],kooperatif:['s','Kooperatif üzerinden satış'],kadastroyolu:['b','Kadastro yolu yazıyor: yolun fiilen açık olup olmadığını sahada kontrol et'],yapiizni:['b','İlanda ev / bağ evi yapılabilir yazıyor: tarım arazisinde yapı izni sınırlıdır, belediyeden teyit et']};
+function riskler(r){
+  const o=[],add=(s,t)=>o.push({s,t}),k=r.kontrol||{};
+  for(const x of r.isaret||[])if(RISK_KOD[x])add(...RISK_KOD[x]);
+  const tarim=VG(r.vasif)==='Tarım',dikili=['Bağ','Bahçe'].includes(r.vasif);
+  if(r.tapu==='Hisseli'){add('k',`Hisseli tapu${r.hisseOran?` (${r.hisseOran})`:''}: payın yeri tapuda belli değil, kullanım ve satış ortaklara bağlı`);
+    if(tarim)add('k','Tarım arazisinde hisse: asgari büyüklüğün altında bölünemez, ayrı tapu çıkmaz (5403 sayılı Kanun)')}
+  if(tarim&&r.m2>0){const lim=dikili?5000:20000;if(r.m2<lim)add('b',`${dikili?'Dikili tarım arazisi':'Tarla'} ${dnm(lim)} altında: ileride bölünemez, hisselendirilemez`)}
+  const c=r.cevre&&!r.cevre.hata?r.cevre:null;
+  if(c){const kes=c.kesinlik==='ilan';
+    if(c.korumaIc)add(kes?'k':'s',`Haritada koruma alanı içinde${c.korumaAd?': '+c.korumaAd:''}${kes?'':' (köy merkezine göre, arsanın kendisi dışında olabilir)'}`);
+    if(c.ormanIc&&kes)add('s','Haritada orman / ağaçlık alanın içinde: orman kadastrosuna bak');
+    if(c.askeriIc&&kes)add('k','Haritada askeri alan içinde');
+    if(!c.mesafeHata&&c.deniz!=null&&c.deniz<200&&kes)add(c.deniz<80?'k':'s',`Deniz kıyısına ≈${km(c.deniz)}: sahil şeridinde kalabilir. Kıyı kenar çizgisine 50 m’den yakın yapı yapılamaz; çizgiyi belediyeden öğren`);
+    if(!c.mesafeHata&&c.dere!=null&&c.dere<50&&kes)add('s','Dereye 50 m’den yakın: taşkın ve dere koruma bandı riski');
+    if(c.egim!=null&&kes&&c.egim>25)add('s',`Eğim %${String(c.egim).replace('.',',')}: işleme ve yapı maliyeti yüksek`);
+    if(!c.mesafeHata&&c.v>=2&&c.elektrik==null&&kes)add('b','3 km içinde haritada elektrik hattı görünmüyor (harita eksik olabilir)')}
+  if(k.tapuKayit==='h')add('k','Kontrol listesi: tapu kaydında şerh / haciz / ipotek var');
+  if(k.tkgm==='h')add('k','Kontrol listesi: TKGM’deki alan veya nitelik ilanla uyuşmuyor');
+  if(k.ozelStatu==='e')add('s','Kontrol listesi: özel statülü alan (sit, koruma, özel alan yönetimi)');
+  if(k.yolFiili==='h')add('k','Kontrol listesi: sahada yol yok');
+  if(r.aykiri)add('s','Fiyat bölgeye göre olağandışı: m² veya fiyat yanlış girilmiş olabilir');
+  return o.sort((a,b)=>'ksb'.indexOf(a.s)-'ksb'.indexOf(b.s));
+}
+
+/* 3) kontrol listesi (elle) */
+const KONTROL=[
+  ['Tapu ve hukuki',[['tkgm','TKGM’de alan ve nitelik ilanla aynı','+'],['tapuKayit','Tapu kaydı temiz (şerh, haciz, ipotek yok)','+'],['hisse','Hisse durumu ve ortaklar net','+'],['intikal','Mirassa intikal yapılmış','+']]],
+  ['İmar ve statü',[['eplan','e-Plan’da plan / imar durumuna bakıldı','+'],['mucavir','Belediye veya mücavir alan sınırı içinde','+'],['askidaPlan','Bölgede askıda ya da yeni onaylanmış plan var','+'],
+    ['ozelStatu','Sit, milli park, özel çevre koruma ya da özel alan yönetimi (ör. Kapadokya Alanı) içinde','-'],['buyukOva','Büyük ova koruma alanında','-'],['mutlakTarim','Mutlak / özel ürün tarım arazisi','-']]],
+  ['Saha',[['yolFiili','Yol fiilen açık, araçla ulaşılıyor','+'],['sinir','Sınırlar / köşe taşları sahada bulundu','+'],['elektrikK','Elektrik bağlanabilir (dağıtım şirketine soruldu)','+'],['suK','Su: kuyu izni, şebeke ya da sulama imkânı var','+'],['komsu','Komşu kullanımlar sorun değil (ahır, maden, çöplük vb.)','+']]]];
+const KONTROL_N=KONTROL.reduce((s,g)=>s+g[1].length,0);
+const kontrolSay=r=>Object.values(r.kontrol||{}).filter(v=>v==='e'||v==='h').length;
+
+/* 4) imar ihtimali: işaretlerden 0–100 puan; plan kararı değildir */
+function imarIhtimali(r){
+  if(VG(r.vasif)==='İmarlı')return {imarli:true};
+  const c=r.cevre&&!r.cevre.hata&&!r.cevre.mesafeHata?r.cevre:null,k=r.kontrol||{},n=[];let p=0,cap=100;
+  const art=(v,t)=>{p+=v;n.push({v,t})};
+  if(c){
+    const d=c.konutIc?0:c.konutAlan!=null?c.konutAlan:c.koy!=null?c.koy+400:null,kaynak=c.konutIc||c.konutAlan!=null?'yerleşim alanına':'köy/mahalle merkezine';
+    if(d!=null){if(d<=250)art(30,`${c.konutIc?'Haritada yerleşim alanının içinde':kaynak[0].toUpperCase()+kaynak.slice(1)+' ≈'+km(d)}`);else if(d<=700)art(20,`${kaynak[0].toUpperCase()+kaynak.slice(1)} ≈${km(d)}`);else if(d<=1500)art(10,`${kaynak[0].toUpperCase()+kaynak.slice(1)} ≈${km(d)}`);else art(0,`${kaynak[0].toUpperCase()+kaynak.slice(1)} ≈${km(d)}: uzak`)}
+    if(c.bina500!=null){if(c.bina500>=40)art(15,`500 m içinde ${c.bina500} bina`);else if(c.bina500>=15)art(10,`500 m içinde ${c.bina500} bina`);else if(c.bina500>=5)art(5,`500 m içinde ${c.bina500} bina`)}
+    const yol=Math.min(c.yol??Infinity,c.anaYol??Infinity);if(yol<=300)art(10,`Asfalt yola ≈${km(yol)}`);else if(yol<=1000)art(5,`Asfalt yola ≈${km(yol)}`);
+    if(c.kasaba!=null){if(c.kasaba<=3000)art(10,`İlçe/kasaba merkezine ≈${km(c.kasaba)}`);else if(c.kasaba<=8000)art(5,`İlçe/kasaba merkezine ≈${km(c.kasaba)}`)}
+    if(c.kesinlik==='ilan'&&c.egim!=null&&c.egim<=15)art(5,'Eğim yapılaşmaya uygun');
+    if(c.kesinlik==='ilan'&&c.egim>25)art(-10,'Eğim çok yüksek');
+    if(c.korumaIc&&c.kesinlik==='ilan'){art(-40,'Haritada koruma alanı içinde');cap=Math.min(cap,10)}
+    if(c.ormanIc&&c.kesinlik==='ilan')art(-20,'Haritada orman/ağaçlık içinde');
+    if(c.deniz!=null&&c.deniz<100&&c.kesinlik==='ilan')art(-20,'Sahil şeridinde olabilir');
+  }
+  const p0=konumOf(r);
+  if(p0){const yakin=state.filter(x=>x!==r&&x.temsil&&VG(x.vasif)==='İmarlı'&&konumOf(x)).filter(x=>hav(p0,konumOf(x))<=2);
+    if(yakin.length>=3)art(15,`2 km içinde ${yakin.length} imarlı ilan`);else if(yakin.length)art(8,`2 km içinde ${yakin.length} imarlı ilan`)}
+  const is=r.isaret||[];
+  if(is.includes('imarsinir'))art(15,'İlan metninde imar sınırına yakınlık / plan beklentisi yazıyor');
+  if(is.includes('sit')){art(-30,'İlan metninde sit alanı ifadesi');cap=Math.min(cap,15)}
+  if(is.includes('mera')){art(-30,'İlan metninde mera ifadesi');cap=Math.min(cap,10)}
+  const kk={mucavir:[10,-10],askidaPlan:[25,0],ozelStatu:[-30,0],buyukOva:[-25,0],mutlakTarim:[-15,0]};
+  for(const [key,[e,h]] of Object.entries(kk)){const v=k[key];const lab=KONTROL.flatMap(g=>g[1]).find(x=>x[0]===key)[1];
+    if(v==='e'){art(e,'Kontrol: '+lab);if(key==='ozelStatu'||key==='buyukOva')cap=Math.min(cap,15)}else if(v==='h'&&h)art(h,'Kontrol: '+lab.replace(/içinde$/,'dışında'))}
+  if(!c&&!n.length)return null;
+  const guven=!c?'çok düşük':c.kesinlik!=='ilan'?'düşük':(c.konutAlan!=null||c.konutIc)&&kontrolSay(r)>=3?'orta':'düşük';
+  return {p:Math.max(0,Math.min(cap,Math.round(p))),n,guven,kontrolYok:!['mucavir','ozelStatu','askidaPlan'].some(x=>k[x])};
+}
+/* piyasanın fiyatladığı imar beklentisi: tarla fiyatı ilçedeki tarla ve imarlı medyanları arasında nerede */
+function imarBeklenti(r){
+  if(VG(r.vasif)!=='Tarım'||!stats.C)return null;
+  const a=stats.C.filter(x=>x.il===r.il&&x.ilce===r.ilce),T=a.filter(x=>VG(x.vasif)==='Tarım').map(tlm2),I=a.filter(x=>VG(x.vasif)==='İmarlı').map(tlm2);
+  if(T.length<4||I.length<3)return null;const mt=median(T),mi=median(I);if(mi<mt*1.5)return null;
+  const p=(Math.log(tlm2(r))-Math.log(mt))/(Math.log(mi)-Math.log(mt));
+  return {p:Math.max(0,Math.min(1,p)),mt,mi,nT:T.length,nI:I.length};
+}
+
+/* 5) pazarlık / teklif önerisi (sezgisel; veri değil) */
+function teklif(r){
+  if(!r.aktif||!(r.fiyat>0))return null;
+  const n=[],b=r.bek||{};let ind=(+ayar.pazarTaban||0)/100;n.push(`Taban pazarlık payı ${yuzde(ind)} (ayarlardan değiştirilebilir)`);
+  if(b.gun!=null&&b.gun>60){const e=Math.min(.10,(b.gun-60)/365*.10);ind+=e;n.push(`${sureDir(b.gun)} satılamıyor: +${yuzde(e)}`)}
+  if(b.yeniden){ind+=.03;n.push('Silinip yeniden yayınlanmış: +%3')}
+  if(b.toplamDusus>.02){ind+=.02;n.push(`Fiyat zaten ${yuzde(b.toplamDusus)} indirilmiş, satıcı esnek: +%2`)}
+  if(r.firsat!=null&&r.ref&&r.ref.guven!=='düşük'&&r.firsat<-.05){const e=Math.min(.12,-r.firsat*.5);ind+=e;n.push(`Bölgeye göre ${yuzde(-r.firsat)} pahalı: +${yuzde(e)}`)}
+  if(r.firsat!=null&&r.firsat>.15){ind-=.02;n.push('Zaten bölgenin altında: −%2 (fazla sıkıştırırsan başkası alabilir)')}
+  const rk=riskler(r).filter(x=>x.s==='k').length;if(rk){const e=Math.min(.08,rk*.04);ind+=e;n.push(`${rk} ciddi risk maddesi: +${yuzde(e)}`)}
+  if(r.kimden==='Sahibinden')n.push('Sahibinden: komisyon yok, doğrudan pazarlık');
+  ind=Math.max(0,Math.min(.3,ind));
+  const hedef=yuv(r.fiyat*(1-ind)),acilis=yuv(r.fiyat*(1-Math.min(.4,ind+.07)));
+  const deger=r.ref&&r.ref.guven!=='düşük'?r.ref.md*r.m2:null,ust=yuv(deger?Math.min(r.fiyat,Math.max(hedef,deger)):r.fiyat);
+  return {ind,hedef,acilis,ust,n};
+}
+
+/* 6) toplam maliyet */
+function maliyet(r){
+  const m=r.maliyet||{},f=r.fiyat||0,kal=[],c=r.cevre&&!r.cevre.hata?r.cevre:null;
+  kal.push({ad:`Tapu harcı, alıcı payı (%${ayar.tapuHarci})`,tl:f*(+ayar.tapuHarci||0)/100,tur:'yasal'});
+  kal.push({ad:'Tapu döner sermaye (yaklaşık, yöreye göre değişir)',tl:+ayar.doner||0,tur:'yasal'});
+  const kom=m.komisyon!=null?m.komisyon:r.kimden==='Emlakçı';
+  if(kom)kal.push({ad:`Emlakçı hizmet bedeli %${ayar.komisyon} + %${ayar.kdv} KDV`,tl:f*(+ayar.komisyon||0)/100*(1+(+ayar.kdv||0)/100),tur:'yasal',kom:true});
+  const eksik=[];
+  if(c&&c.kesinlik==='ilan'&&!c.mesafeHata&&(c.elektrik==null||c.elektrik>100)){if(ayar.elektrikTLm&&c.elektrik!=null)kal.push({ad:`Elektrik hattı ≈${km(c.elektrik)} × ${(+ayar.elektrikTLm).toLocaleString('tr-TR')} ₺/m`,tl:c.elektrik*ayar.elektrikTLm,tur:'tahmin'});else eksik.push('elektrik')}
+  if(ayar.citTLm&&r.m2>0){const cv=4*Math.sqrt(r.m2);kal.push({ad:`Çit ≈${Math.round(cv).toLocaleString('tr-TR')} m (kare kabul) × ${(+ayar.citTLm).toLocaleString('tr-TR')} ₺/m`,tl:cv*ayar.citTLm,tur:'tahmin'})}else eksik.push('çit');
+  if(!r.su){if(ayar.sondaj)kal.push({ad:'Su / sondaj',tl:+ayar.sondaj,tur:'tahmin'});else eksik.push('su')}
+  for(const [i,e] of (m.ek||[]).entries())kal.push({ad:e.ad,tl:+e.tl||0,tur:'elle',ekI:i});
+  const ek=kal.reduce((s,x)=>s+x.tl,0),toplam=f+ek;
+  return {kal,ek,toplam,m2:r.m2?toplam/r.m2:null,eksik,kom};
+}
+
+/* 7) satıcı özeti */
+function saticiOzet(r){
+  if(!r.satici)return null;const a=state.filter(x=>x.satici===r.satici&&x.temsil);if(a.length<2)return {n:a.length};
+  const g=a.map(x=>x.bek&&x.bek.gun).filter(x=>x!=null),f=a.map(x=>x.firsat).filter(x=>x!=null);
+  return {n:a.length,aktif:a.filter(x=>x.aktif).length,gun:g.length?median(g):null,firsat:f.length>=2?median(f):null};
+}
+
+/* 8) bölge trendi: her ay her ilanın o ayki fiyatı; ilçe+tür medyanı */
+function trend(list){
+  const ay=t=>t.slice(0,7),out={};
+  for(const r of list){if(!r.temsil||!(r.m2>0)||!r.ilk)continue;const son=r.aktif?today():(r.son||r.ilk);
+    let [y,m]=r.ilk.slice(0,7).split('-').map(Number);const [ys,ms]=son.slice(0,7).split('-').map(Number);
+    const h=[...(r.hist||[])].sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+    for(let i=0;i<60&&(y<ys||(y===ys&&m<=ms));i++){const k=`${y}-${String(m).padStart(2,'0')}`;
+      const p=h.filter(x=>ay(x.t||'')<=k).pop()||h[0];if(p&&p.fiyat>0)(out[k]||(out[k]=[])).push(p.fiyat/r.m2);if(++m>12){m=1;y++}}}
+  return Object.keys(out).sort().map(k=>({ay:k,n:out[k].length,md:median(out[k])})).filter(x=>x.n>=3);
+}
+function trendSvg(seriler){
+  const tum=seriler.flatMap(s=>s.v);if(!tum.length)return '';
+  const aylar=[...new Set(tum.map(x=>x.ay))].sort(),W=400,H=170,L=46,R=10,T=12,B=26;
+  const ys=tum.map(x=>x.md),y0=Math.min(...ys)*.9,y1=Math.max(...ys)*1.1,X=a=>L+(aylar.length<2?.5:aylar.indexOf(a)/(aylar.length-1))*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0||1))*(H-T-B);
+  const AY=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  let g=[y0,(y0+y1)/2,y1].map(v=>`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString('tr-TR')}</text>`).join('');
+  const adim=Math.max(1,Math.ceil(aylar.length/6));g+=aylar.map((a,i)=>i%adim?'':`<text x="${X(a)}" y="${H-8}" text-anchor="middle">${AY[+a.slice(5)-1]} ${a.slice(2,4)}</text>`).join('');
+  for(const s of seriler)if(s.v.length){g+=`<polyline fill="none" stroke="${s.renk}" stroke-width="2.5" points="${s.v.map(x=>X(x.ay)+','+Y(x.md)).join(' ')}"/>`+s.v.map(x=>`<circle cx="${X(x.ay)}" cy="${Y(x.md)}" r="3.5" fill="${s.renk}"><title>${x.ay}: ${Math.round(x.md).toLocaleString('tr-TR')} ₺/m² (${x.n} ilan)</title></circle>`).join('')}
+  return `<svg class="scat" viewBox="0 0 ${W} ${H}" role="img" aria-label="Aylık medyan m² fiyatı">${g}</svg><div class="legend">${seriler.filter(s=>s.v.length).map(s=>`<span><i style="background:${s.renk}"></i>${s.ad}</span>`).join('')}</div>`;
+}
+
+/* 9) iklim (bağ için) */
+const winkler=g=>g==null?null:g<=850?['I','serin; erken olgunlaşan çeşitler']:g<=1111?['II','serin-ılıman']:g<=1389?['III','ılıman']:g<=1667?['IV','sıcak']:['V','çok sıcak; sofralık/kurutmalık'];
+function iklimBolum(c){
+  const i=c&&c.iklim;if(!i)return '';const w=winkler(i.gdd);
+  return `<h4 style="margin:12px 0 4px;font-size:14px">İklim (${esc(i.kaynak)})</h4><table><tbody>
+  <tr><td>Etkin sıcaklık toplamı (Nis–Eki, 10 °C üstü)</td><td class="n num">${i.gdd.toLocaleString('tr-TR')} °C·gün${w?` · Winkler ${w[0]} (${w[1]})`:''}</td></tr>
+  <tr><td>Son ilkbahar donu (ortalama)</td><td class="n num">${doyTarih(i.sonDon)}${i.sonDonMayis?` · ${i.yil} yılın ${i.sonDonMayis}’inde Mayıs’ta don`:''}</td></tr>
+  <tr><td>İlk sonbahar donu (ortalama)</td><td class="n num">${doyTarih(i.ilkDon)}${i.ilkDonEkimOnce?` · ${i.ilkDonEkimOnce} yılda 15 Ekim’den önce`:''}</td></tr>
+  <tr><td>Yıllık yağış</td><td class="n num">${i.yagis.toLocaleString('tr-TR')} mm</td></tr>
+  <tr><td>Yıllık güneşlenme</td><td class="n num">${i.gunes.toLocaleString('tr-TR')} saat</td></tr></tbody></table>
+  <p class="mute" style="font-size:12.5px;margin:4px 0 0">~10 km çözünürlüklü yeniden analiz verisi: vadi tabanı ile yamaç arasındaki don farkını yakalamaz. Çukur yerlerde don riski daha yüksektir.</p>`;
+}
+
+/* 10) gezi listesi */
+function geziListesi(bas){
+  const a=state.filter(r=>r.gezi),konum=a.filter(r=>konumOf(r)),yok=a.filter(r=>!konumOf(r));
+  let kalan=[...konum],sira=[],cur=bas||null;
+  if(!cur&&kalan.length){cur=konumOf(kalan[0]);}
+  while(kalan.length){kalan.sort((x,y)=>hav(cur,konumOf(x))-hav(cur,konumOf(y)));const n=kalan.shift();sira.push(n);cur=konumOf(n)}
+  return {sira,yok};
+}
+function rotaLinkleri(sira,bas){
+  const p=r=>{const k=konumOf(r);return k.lat.toFixed(5)+','+k.lon.toFixed(5)};const out=[];
+  for(let i=0;i<sira.length;i+=9){const parca=sira.slice(i,i+10);if(i>0&&parca.length<2)break;
+    const org=i===0?(bas?`${bas.lat.toFixed(5)},${bas.lon.toFixed(5)}`:null):p(sira[i]);const duraklar=i===0?parca:parca.slice(1);
+    const hedef=duraklar[duraklar.length-1],ara=duraklar.slice(0,-1);
+    out.push({ad:sira.length>10?`${i+1}–${Math.min(i+10,sira.length)}. duraklar`:'Rotayı Google Haritalar’da aç',url:'https://www.google.com/maps/dir/?api=1'+(org?'&origin='+org:'')+'&destination='+p(hedef)+(ara.length?'&waypoints='+ara.map(p).join('%7C'):'')+'&travelmode=driving'})}
+  return out;
+}
+function geziSheet(bas){
+  const {sira,yok}=geziListesi(bas);
+  if(!sira.length&&!yok.length)return openSheet(`<div class="sh-head"><h2>Gezi listesi</h2><button class="x" data-close aria-label="Kapat">×</button></div><p class="mute">Liste boş. Bir ilanın ayrıntısında “Gezi listesine ekle”ye dokun.</p>`);
+  let top=bas&&sira.length?hav(bas,konumOf(sira[0])):0;for(let i=1;i<sira.length;i++)top+=hav(konumOf(sira[i-1]),konumOf(sira[i]));
+  openSheet(`<div class="sh-head"><div><h2>Gezi listesi</h2><div class="mute">${sira.length+yok.length} arsa · kuş uçuşu ≈${Math.round(top)} km</div></div><button class="x" data-close aria-label="Kapat">×</button></div>
+  <div class="row"><button class="btn sm" type="button" id="gzKonum">Konumumdan başlat</button>${rotaLinkleri(sira,bas).map(l=>`<a class="btn sm pri" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.ad)} ↗</a>`).join('')}</div>
+  <p class="mute" style="font-size:13px">Sıra en yakın sonraki arsaya göre kuruldu. Konumu köy merkezine göre olanlar (≈) yaklaşık; sahada “Sahadayım” ile gerçek konumu kaydedebilirsin.</p>
+  <table><tbody>${sira.map((r,i)=>`<tr data-pt="${esc(r.id)}" style="cursor:pointer"><td class="num" style="width:28px"><b>${i+1}</b></td><td>${esc(r.mah||r.ilce)} · ${m2f(r.m2)}<br><span class="mute" style="font-size:13px">${tlk(r.fiyat)}${konumOf(r).kes!=='ilan'?' · ≈ konum':''}</span></td><td class="n num mute">${i?km(hav(konumOf(sira[i-1]),konumOf(r))*1000):bas?km(hav(bas,konumOf(r))*1000):''}</td></tr>`).join('')}
+  ${yok.map(r=>`<tr data-pt="${esc(r.id)}" style="cursor:pointer"><td>–</td><td>${esc(r.mah||r.ilce)} · ${m2f(r.m2)}<br><span class="mute" style="font-size:13px">konumu yok</span></td><td></td></tr>`).join('')}</tbody></table>
+  <div class="row"><button class="btn danger sm" type="button" id="gzTemizle">Listeyi temizle</button></div>`);
+  $('#gzKonum').onclick=()=>konumAl(p=>geziSheet(p));
+  $('#gzTemizle').onclick=()=>askConfirm('Gezi listesi temizlensin mi? İlanlar silinmez.','Temizle',()=>{const t=nowIso();for(const r of state)if(r.gezi){r.gezi=false;r.kullaniciT=t;r.degisti=t}save();render();toast('Gezi listesi temizlendi')});
+}
+function konumAl(fn){
+  if(!navigator.geolocation)return toast('Bu tarayıcı konum vermiyor');
+  toast('Konum alınıyor…');
+  navigator.geolocation.getCurrentPosition(p=>fn({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),e=>toast(e.code===1?'Konum izni verilmedi: tarayıcı ayarlarından bu siteye konum izni ver':'Konum alınamadı'),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+
+/* toplayıcıdan çevre bilgisi iste (GPS ile düzeltilmiş konum, başka cihazdan gelen kayıt) */
+let cevreBekleyen=new Map();
+function cevreIste(r){
+  return new Promise(res=>{
+    if(!document.documentElement.dataset.arCevre)return res({hata:'Toplayıcı bu tarayıcıda yok ya da eski sürüm'});
+    cevreBekleyen.set(r.id,res);
+    const p=r.lat&&r.lon?{lat:+r.lat,lon:+r.lon}:{};
+    document.dispatchEvent(new CustomEvent('arsa-radar-cevre-iste',{detail:JSON.stringify({id:r.id,il:r.il,ilce:r.ilce,mah:r.mah,...p})}));
+    setTimeout(()=>{if(cevreBekleyen.get(r.id)===res){cevreBekleyen.delete(r.id);res({hata:'Zaman aşımı'})}},180000);
+  });
+}
+document.addEventListener('arsa-radar-cevre-geldi',e=>{let d={};try{d=JSON.parse(e.detail)}catch(x){}const f=cevreBekleyen.get(d.id);if(f){cevreBekleyen.delete(d.id);f(d)}});
+const cevreEksik=r=>r.m2>0&&(r.lat||r.ilce)&&(!r.cevre||r.cevre.hata||r.cevre.mesafeHata||(r.cevre.v||1)<2);
+async function cevreTopluHesapla(){
+  const a=state.filter(r=>!r.ornek&&r.temsil&&cevreEksik(r));if(!a.length)return toast('Tüm ilanların çevre bilgisi güncel');
+  const b=$('#cevreToplu');if(b)b.disabled=true;let ok=0,hata=0,son='';
+  for(const [i,r] of a.entries()){const el=$('#cevreTopluDurum');if(el)el.textContent=`${i+1}/${a.length} hesaplanıyor… (sayfayı kapatma)`;
+    const d=await cevreIste(r);if(d.cevre){r.cevre=d.cevre;if(!r.lat&&d.cevre.kesinlik==='ilan'){r.lat=d.cevre.lat;r.lon=d.cevre.lon}r.degisti=nowIso();ok++;if(ok%5===0){save();}}else{hata++;son=d.hata||''}
+    if(!ok&&hata>=3)break}
+  save();render();if(b)b.disabled=false;const el=$('#cevreTopluDurum');if(el)el.textContent=`Bitti: ${ok} hesaplandı${hata?`, ${hata} başarısız (${son})`:''}.`;
+}
+
+/* --- ayrıntı ekranı bölümleri --- */
+const RS={k:['Ciddi','var(--bad)'],s:['Dikkat','var(--warn)'],b:['Bilgi','var(--mute)']};
+function riskBolum(r){
+  const a=riskler(r);
+  return `<div class="sec"><h3>Risk taraması</h3>${a.length?`<ul class="rlist">${a.map(x=>`<li><b style="color:${RS[x.s][1]}">${RS[x.s][0]}</b> ${esc(x.t)}</li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Otomatik taramada risk işareti bulunmadı.</p>'}
+  <p class="mute" style="font-size:12.5px;margin:6px 0 0">İlan metni, tapu bilgisi ve haritadan otomatik çıkarılır; ${r.seviye==='detay'?'':'bu kayıt liste seviyesinde, ilan metni okunmadı; '}tapu kaydının yerini tutmaz.</p></div>`;
+}
+function teklifBolum(r){
+  const t=teklif(r);if(!t)return '';const b=r.bek||{};
+  return `<div class="sec"><h3>Pazarlık</h3>
+  <div class="big"><div><b class="num">${tlk(t.acilis)}</b><span>açılış teklifi</span></div><div><b class="num" style="color:var(--good)">${tlk(t.hedef)}</b><span>hedef (−${yuzde(t.ind)})</span></div><div><b class="num">${tlk(t.ust)}</b><span>üst sınır</span></div></div>
+  <ul class="rlist">${t.n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <p class="mute" style="font-size:13px;margin:6px 0 0">Gerçek bekleme: <b>${sureYaz(b.gun)}</b>${b.ilkT?` (ilk görülme ${trD(b.ilkT)})`:''}${b.ilanSayisi>1?` · ${b.ilanSayisi} ilan kaydı`:''}${b.zirve>r.fiyat?` · en yüksek istenen ${tlk(b.zirve)}`:''}. Öneri sezgiseldir: bekleme süresi, fiyat geçmişi, bölge kıyası ve risklerden hesaplanır; kesin satış verisi değildir. Üst sınır, bölge kıyasına göre bu büyüklükte beklenen değerdir.</p></div>`;
+}
+function maliyetBolum(r){
+  const m=maliyet(r),em={elektrik:'elektrik hattı birim fiyatı',çit:'çit birim fiyatı',su:'sondaj tutarı'};
+  return `<div class="sec"><h3>Toplam maliyet</h3>
+  <table><tbody><tr><td>İlan fiyatı</td><td class="n num">${tl(r.fiyat)}</td><td></td></tr>${m.kal.map(x=>`<tr><td>${esc(x.ad)}${x.tur==='tahmin'?' <span class="mute">(tahmin)</span>':''}</td><td class="n num">${tl(x.tl)}</td><td class="n">${x.tur==='elle'?`<button class="btn sm" type="button" data-maldel="${x.ekI}" aria-label="Kalemi sil">×</button>`:''}</td></tr>`).join('')}
+  <tr><td><b>Toplam</b></td><td class="n num"><b>${tl(m.toplam)}</b></td><td></td></tr><tr><td>Gerçek m² maliyeti</td><td class="n num">${m.m2?Math.round(m.m2).toLocaleString('tr-TR')+' ₺':'–'}</td><td></td></tr></tbody></table>
+  ${m.eksik.length?`<p class="mute" style="font-size:13px;margin:6px 0">Hesaba girmeyenler: ${m.eksik.map(x=>em[x]).join(', ')}. Veri sekmesindeki maliyet ayarlarından birim fiyat girersen eklenir.</p>`:''}
+  <div class="row"><input class="search" id="malAd" placeholder="Ek kalem (yol, ifraz, temizlik…)" aria-label="Ek kalem adı" style="flex:2"><input class="search" id="malTl" inputmode="numeric" placeholder="₺" aria-label="Tutar" style="flex:1"><button class="btn sm" type="button" id="malEkle">Ekle</button></div>
+  <label class="mute" style="font-size:13.5px;display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="malKom"${m.kom?' checked':''}> Emlakçı hizmet bedelini dahil et</label>
+  <p class="mute" style="font-size:12.5px;margin:6px 0 0">Tapu harcı beyan edilen satış bedelinin binde 20’sidir; emlak vergisi değerinin altında beyan edilemez. Emlakçı hizmet bedeli KDV hariç en fazla %4’tür; aksi yazılmadıkça alıcı ve satıcı eşit öder. Döner sermaye tapu müdürlüğüne göre değişir.</p></div>`;
+}
+function imarBolum(r){
+  const i=imarIhtimali(r),b=imarBeklenti(r);
+  if(i&&i.imarli)return `<div class="sec"><h3>İmar</h3><p style="margin:0">İlan imarlı olarak girilmiş (${esc(r.vasif)}). Emsal, kat ve çekme mesafelerini belediyeden ya da e-Plan’dan doğrula.</p>${eplanLink()}</div>`;
+  const renk=i?(i.p>=60?'var(--good)':i.p>=30?'var(--warn)':'var(--mute)'):'var(--mute)';
+  return `<div class="sec"><h3>İmar ihtimali</h3>
+  ${i?`<p style="margin:0 0 6px"><b style="font-size:20px;color:${renk}">${i.p}/100</b> <span class="mute">· güven ${i.guven} · doğrulanmadı</span></p><ul class="rlist">${i.n.map(x=>`<li><b style="color:${x.v>0?'var(--good)':x.v<0?'var(--bad)':'var(--mute)'}">${x.v>0?'+':''}${x.v}</b> ${esc(x.t)}</li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Puan için çevre bilgisi gerekiyor.</p>'}
+  ${b?`<p style="margin:8px 0 0"><b>Fiyattaki imar beklentisi: ${Math.round(b.p*100)}%</b> <span class="mute">· ${esc(r.ilce)}’de tarla medyanı ${Math.round(b.mt).toLocaleString('tr-TR')} ₺/m² (${b.nT}), imarlı medyanı ${Math.round(b.mi).toLocaleString('tr-TR')} ₺/m² (${b.nI})</span></p><p class="mute" style="font-size:13px;margin:2px 0 0">${b.p<.15?'Fiyat tarla değerinde: imar beklentisi fiyatlanmamış.':b.p<.5?'Fiyatın bir kısmı imar beklentisi; imar gelmezse bu kısım risk.':'Fiyat imarlıya yakın: satıcı imar gelecekmiş gibi fiyatlamış. İmar gelmezse ciddi kayıp.'}</p>`:''}
+  ${i&&i.kontrolYok?'<p class="mute" style="font-size:13px;margin:6px 0 0">Puan en çok plan bilgisiyle değişir: aşağıdaki kontrol listesindeki “İmar ve statü” maddelerini doldur.</p>':''}
+  <p class="mute" style="font-size:12.5px;margin:6px 0 0">Bu puan plan kararı değildir; yerleşime yakınlık, yapılaşma, yol, yakındaki imarlı ilanlar ve ilan metnindeki işaretlerden hesaplanır. Kıyı, koruma alanı ve orman verisi OpenStreetMap’ten gelir ve eksik olabilir.</p>${eplanLink()}</div>`;
+}
+const eplanLink=()=>`<div class="row"><a class="btn sm" href="https://e-plan.gov.tr/" target="_blank" rel="noopener">e-Plan (plan ve imar durumu) ↗</a></div>`;
+function kontrolBolum(r){
+  const k=r.kontrol||{};
+  return `<div class="sec"><h3>Kontrol listesi <span class="mute" style="font-weight:500">· ${kontrolSay(r)}/${KONTROL_N}</span></h3>${KONTROL.map(([g,items])=>`<h4 style="margin:10px 0 4px;font-size:14px">${g}</h4>${items.map(([key,lab])=>`<div class="kontrol"><span>${esc(lab)}</span><span class="tri" role="group" aria-label="${esc(lab)}">${[['e','Evet'],['h','Hayır'],['','?']].map(([v,l])=>`<button type="button" class="chip" data-kk="${key}" data-kv="${v}" aria-pressed="${(k[key]||'')===v}">${l}</button>`).join('')}</span></div>`).join('')}`).join('')}
+  <p class="mute" style="font-size:12.5px;margin:6px 0 0">Cevaplar risk taramasını ve imar puanını günceller, diğer cihazınla eşitlenir.</p></div>`;
+}
+function sahaBolum(r){
+  const s=r.saha||[];
+  return `<div class="sec"><h3>Saha</h3>
+  <div class="row"><button class="btn sm${r.gezi?' pri':''}" type="button" id="gzToggle">${r.gezi?'✓ Gezi listesinde':'+ Gezi listesine ekle'}</button><button class="btn sm" type="button" id="sahaKaydet">📍 Sahadayım: konumu kaydet</button></div>
+  ${s.length?`<table><tbody>${s.map((x,i)=>`<tr><td>${trD(x.t.slice(0,10))} <span class="mute">±${x.acc} m</span>${x.not?`<br>${esc(x.not)}`:''}</td><td class="n"><a class="btn sm" href="https://www.google.com/maps?q=${x.lat},${x.lon}" target="_blank" rel="noopener">Harita</a></td><td class="n"><button class="btn sm" type="button" data-sahakonum="${i}">Arsanın konumu yap</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute" style="font-size:13px;margin:6px 0 0">Arsadayken “Sahadayım”a dokun: telefonun konumu ve kısa bir not kaydedilir. “Arsanın konumu yap” dersen mesafeler, eğim ve imar puanı bu konuma göre yeniden hesaplanır.</p>'}
+  ${!r.cevre||cevreEksik(r)?`<div class="row"><button class="btn sm" type="button" id="cevreBtn">Çevre bilgisini ${r.cevre?'güncelle':'hesapla'}</button></div>`:''}</div>`;
+}
+function saticiSatir(r){
+  const s=saticiOzet(r);if(!s||s.n<2)return '';
+  return `<p class="mute" style="font-size:13.5px;margin:6px 0 0"><b style="color:var(--ink)">${esc(r.satici)}</b>: panelde ${s.n} arsa ilanı (${s.aktif} yayında)${s.gun!=null?`, ortalama bekleme ${sureYaz(s.gun)}`:''}${s.firsat!=null?`, fiyatları bölgeye göre ortalama ${s.firsat>=0?yuzde(s.firsat)+' ucuz':yuzde(-s.firsat)+' pahalı'}`:''}.</p>`;
+}
+function kararBaglan(r){
+  const yaz=()=>{r.kullaniciT=r.degisti=nowIso();save();render()};
+  const tg=$('#gzToggle');if(tg)tg.onclick=()=>{r.gezi=!r.gezi;yaz();detail(r.id);toast(r.gezi?'Gezi listesine eklendi':'Gezi listesinden çıkarıldı')};
+  const sk=$('#sahaKaydet');if(sk)sk.onclick=()=>konumAl(p=>{const not=prompt('Kısa not (isteğe bağlı): toprak, yol, manzara, komşular…')||'';(r.saha||(r.saha=[])).push({t:nowIso(),...p,not:not.slice(0,300)});yaz();detail(r.id);toast('Saha kaydı eklendi')});
+  document.querySelectorAll('[data-sahakonum]').forEach(b=>b.onclick=()=>{const x=r.saha[+b.dataset.sahakonum];askConfirm('Arsanın konumu bu saha kaydıyla değiştirilsin mi?','Değiştir',async()=>{r.lat=x.lat;r.lon=x.lon;r.konumElle=true;yaz();
+    if(document.documentElement.dataset.arCevre){toast('Çevre bilgisi yeni konuma göre hesaplanıyor…');const d=await cevreIste(r);if(d.cevre){r.cevre=d.cevre;yaz();toast('Çevre bilgisi güncellendi')}else toast('Çevre hesaplanamadı: '+(d.hata||''))}
+    else{if(r.cevre)r.cevre={...r.cevre,v:1};yaz();toast('Konum güncellendi. Çevre bilgisi için paneli toplayıcının kurulu olduğu Firefox’ta aç')}detail(r.id)})});
+  const cb=$('#cevreBtn');if(cb)cb.onclick=async()=>{if(!document.documentElement.dataset.arCevre)return toast('Bunun için paneli toplayıcının kurulu olduğu Firefox’ta aç (toplayıcı 0.6.0 ve üstü)');cb.disabled=true;cb.textContent='Hesaplanıyor…';const d=await cevreIste(r);
+    if(d.cevre){r.cevre=d.cevre;if(!r.lat&&d.cevre.kesinlik==='ilan'){r.lat=d.cevre.lat;r.lon=d.cevre.lon}r.degisti=nowIso();save();render();detail(r.id);toast('Çevre bilgisi hesaplandı')}else{cb.disabled=false;cb.textContent='Tekrar dene';toast('Hesaplanamadı: '+(d.hata||''))}};
+  const me=$('#malEkle');if(me)me.onclick=()=>{const ad=$('#malAd').value.trim(),tl=+$('#malTl').value.replace(/\D/g,'');if(!ad||!tl)return toast('Kalem adı ve tutar gir');r.maliyet=r.maliyet||{};(r.maliyet.ek||(r.maliyet.ek=[])).push({ad:ad.slice(0,60),tl});yaz();detail(r.id)};
+  const mk=$('#malKom');if(mk)mk.onchange=()=>{r.maliyet=r.maliyet||{};r.maliyet.komisyon=mk.checked;yaz();detail(r.id)};
+  document.querySelectorAll('[data-maldel]').forEach(b=>b.onclick=()=>{r.maliyet.ek.splice(+b.dataset.maldel,1);yaz();detail(r.id)});
+  document.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{r.kontrol=r.kontrol||{};const v=b.dataset.kv;if(v)r.kontrol[b.dataset.kk]=v;else delete r.kontrol[b.dataset.kk];
+    b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));r.kullaniciT=r.degisti=nowIso();save();render();
+    const sc=$('#sheetIn').scrollTop;detail(r.id);$('#sheetIn').scrollTop=sc});
+}
+
 /* ---------- durum ---------- */
-let state=[];const ui={profil:(()=>{try{return localStorage.getItem('ar-profil')||'Genel'}catch(e){return 'Genel'}})(),q:'',sort:'firsat',tekrar:false,vg:'Tarım',bilce:'',f:{il:[],ilce:[],vasif:[],tapu:'',durum:'',m2min:'',m2max:'',fmax:'',deniz:'',su:'',yol:'',koy:'',rmin:'',rmax:''}};
-const SORTS=[['puan','Profil puanı'],['firsat','Fırsat'],['pazarlik','Pazarlığa açık'],['dusus','Fiyatı düşen'],['tlm2','TL/m² ↑'],['fiyat','Fiyat ↑'],['m2','Alan ↓'],['yeni','Yeni']];
+let state=[];const ui={profil:(()=>{try{return localStorage.getItem('ar-profil')||'Genel'}catch(e){return 'Genel'}})(),q:'',sort:'firsat',tekrar:false,vg:'Tarım',bilce:'',f:{il:[],ilce:[],vasif:[],tapu:'',durum:'',risk:'',gezi:'',m2min:'',m2max:'',fmax:'',imarMin:'',deniz:'',su:'',yol:'',koy:'',rmin:'',rmax:''}};
+const SORTS=[['puan','Profil puanı'],['firsat','Fırsat'],['pazarlik','Pazarlığa açık'],['bekleme','En uzun bekleyen'],['imar','İmar ihtimali'],['dusus','Fiyatı düşen'],['tlm2','TL/m² ↑'],['fiyat','Fiyat ↑'],['m2','Alan ↓'],['yeni','Yeni']];
 const DURUM=['Yeni','İlgimi çekti','Arandı','Görüldü','Teklif','Elendi'];
 const VASIF=['Tarla','Bağ','Bahçe','Arsa','Konut imarlı','Turizm imarlı','Diğer'];
 const TAPU=['Müstakil','Hisseli','Bilinmiyor'];
@@ -1569,11 +2013,13 @@ function filtered(){
     if(f.deniz&&!(c&&c.deniz!=null&&c.deniz<=KM(f.deniz)))return false;if(f.su&&!(c&&su(c)!=null&&su(c)<=KM(f.su)))return false;
     if(f.yol&&!(c&&Math.min(c.yol??Infinity,c.anaYol??Infinity)<=KM(f.yol)))return false;if(f.koy&&!(c&&c.koy!=null&&c.koy<=KM(f.koy)))return false;
     if(f.rmin&&!(c&&c.rakim>=+f.rmin))return false;if(f.rmax&&!(c&&c.rakim!=null&&c.rakim<=+f.rmax))return false;
-    if(ui.sort==='dusus'&&!drop(r))return false;if(ui.sort==='pazarlik'&&!r.pazarlik)return false;if(!ui.tekrar&&!r.temsil)return false;return true});
+    if(ui.sort==='dusus'&&!drop(r)&&!(r.bek&&r.bek.toplamDusus))return false;if(ui.sort==='imar'&&!(r.imar&&!r.imar.imarli))return false;
+    if(f.risk==='ciddiYok'&&riskler(r).some(x=>x.s==='k'))return false;if(f.risk==='temiz'&&riskler(r).some(x=>x.s!=='b'))return false;if(f.imarMin&&!(r.imar&&!r.imar.imarli&&r.imar.p>=+f.imarMin))return false;if(f.gezi&&!r.gezi)return false;if(ui.sort==='pazarlik'&&!r.pazarlik)return false;if(!ui.tekrar&&!r.temsil)return false;return true});
   const pz=r=>{const p=puan(r);return p?p.p:-1};
   const byF=(x,y)=>(x.aykiri-y.aykiri)||((x.ref&&x.ref.guven==='düşük')-(y.ref&&y.ref.guven==='düşük'))||((y.firsat??-9)-(x.firsat??-9));
   const s={puan:(x,y)=>(x.aykiri-y.aykiri)||(pz(y)-pz(x)),firsat:byF,pazarlik:byF,tlm2:(x,y)=>x.fiyat/x.m2-y.fiyat/y.m2,fiyat:(x,y)=>x.fiyat-y.fiyat,m2:(x,y)=>y.m2-x.m2,
-    yeni:(x,y)=>(y.ilanT||y.ilk).localeCompare(x.ilanT||x.ilk),dusus:(x,y)=>drop(y)-drop(x)}[ui.sort];
+    yeni:(x,y)=>(y.ilanT||y.ilk).localeCompare(x.ilanT||x.ilk),dusus:(x,y)=>((y.bek&&y.bek.toplamDusus)||drop(y))-((x.bek&&x.bek.toplamDusus)||drop(x)),
+    bekleme:(x,y)=>((y.bek&&y.bek.gun)??-1)-((x.bek&&x.bek.gun)??-1),imar:(x,y)=>((y.imar&&!y.imar.imarli&&y.imar.p)??-1)-((x.imar&&!x.imar.imarli&&x.imar.p)??-1)}[ui.sort];
   return a.sort(s);
 }
 
@@ -1611,7 +2057,15 @@ function card(r){
   if(r.yol)tags.push('<span class="tag">Yolu açık</span>');
   if(d)tags.push(`<span class="tag drop">Fiyatı %${(d*100).toFixed(1)} düştü</span>`);
   if(r.pazarlik)tags.push('<span class="tag st">Pazarlığa açık</span>');
-  if(r.grupN>1)tags.push(`<span class="tag${r.temsil?' drop':''}">${r.temsil?`${r.grupN} sitede ilanı var`:'Aynı arsanın başka ilanı'}</span>`);
+  const bk=r.bek||{};
+  if(bk.yeniden)tags.push('<span class="tag st">Silinip yeniden yayınlanmış</span>');
+  if(bk.gun!=null&&bk.gun>=90&&r.aktif)tags.push(`<span class="tag st">${sureDir(bk.gun)} satılmıyor</span>`);
+  if(r.grupN>1)tags.push(`<span class="tag${r.temsil?' drop':''}">${r.temsil?(bk.fiyatlar&&bk.fiyatlar.max>bk.fiyatlar.min*1.01?`${r.grupN} ilan, fiyatlar ${tlk(bk.fiyatlar.min)}–${tlk(bk.fiyatlar.max)}`:`${r.grupN} sitede ilanı var`):'Aynı arsanın başka ilanı'}</span>`);
+  const rks=riskler(r),rk=rks.filter(x=>x.s==='k').length,rs=rks.filter(x=>x.s==='s').length;
+  if(rk)tags.push(`<span class="tag warn">⚠ ${rk} ciddi risk</span>`);else if(rs)tags.push(`<span class="tag st">${rs} dikkat maddesi</span>`);
+  if(r.imar&&!r.imar.imarli&&r.imar.p!=null&&r.imar.p>=30)tags.push(`<span class="tag cev">İmar ihtimali ${r.imar.p}</span>`);
+  if(r.gezi)tags.push('<span class="tag drop">Gezide</span>');
+  if(kontrolSay(r))tags.push(`<span class="tag">Kontrol ${kontrolSay(r)}/${KONTROL_N}</span>`);
   if(!r.aktif)tags.push(`<span class="tag warn">${r.kalkis==='aramadan çıktı'?'Aramadan çıktı, satılmış olabilir':'Yayından kalkmış'}</span>`);
   if(!r.ornek&&r.ilk&&gunOnce(r.ilk)!=null&&gunOnce(r.ilk)<=3)tags.unshift('<span class="tag drop">Yeni</span>');
   if(r.ada&&r.parsel)tags.push(`<span class="tag">Ada ${esc(r.ada)} / Parsel ${esc(r.parsel)}</span>`);
@@ -1623,7 +2077,7 @@ function card(r){
   return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}">
   <div class="c-top"><div><h3>${esc(r.baslik)}</h3><div class="loc">${esc([r.mah,r.ilce].filter(Boolean).join(', '))} · ${esc(r.kaynak)}${r.ilanT?' · '+trD(r.ilanT):''}</div></div>
   ${p?`<div class="badge" style="color:${pc}" title="${esc(ui.profil)} puanı"><div>${p.p}<small>${esc(ui.profil.toLocaleUpperCase('tr'))}</small></div></div>`:''}</div>
-  <div class="stats"><div><span>Fiyat</span><b class="num">${tlk(r.fiyat)}</b></div><div><span>Alan</span><b class="num">${m2f(r.m2)}</b><i>${dnm(r.m2)}</i></div><div><span>m² fiyatı</span><b class="num">${Math.round(r.fiyat/r.m2).toLocaleString('tr-TR')} ₺</b></div></div>
+  <div class="stats"><div><span>Fiyat</span><b class="num">${tlk(r.fiyat)}</b><i>toplam ≈${tlk(maliyet(r).toplam)}</i></div><div><span>Alan</span><b class="num">${m2f(r.m2)}</b><i>${dnm(r.m2)}</i></div><div><span>m² fiyatı</span><b class="num">${Math.round(r.fiyat/r.m2).toLocaleString('tr-TR')} ₺</b></div></div>
   ${scale(r)}${cc?`<div class="tags">${cc}</div>`:''}<div class="tags">${tags.join('')}</div>
   <div class="cact"><div class="links">${linkler(r,'ext')||'<span></span>'}</div><span class="mute">Ayrıntı için dokun</span></div>${!DIRECT.test(r.url||'')&&r.url?'<p class="mute" style="font-size:12px;margin:6px 0 0">Bu kayıtta ilanın kendi linki yok; “İlan linkini bul” Google\'da arar. Toplayıcıyla ilanı açıp kaydedersen link kalıcı olur.</p>':''}</div>`;
 }
@@ -1632,6 +2086,7 @@ function renderList(){
   $('#sortChips').innerHTML=SORTS.map(([k,l])=>`<button class="chip" type="button" data-s="${k}" aria-pressed="${ui.sort===k}">${l}</button>`).join('');
   const a=filtered(),fc=Object.values(ui.f).filter(v=>Array.isArray(v)?v.length:v).length;
   $('#openFilter span').textContent=fc?`Filtre (${fc})`:'Filtre';
+  {const g=state.filter(r=>r.gezi).length;$('#geziBtn span').textContent=g?`Gezi (${g})`:'Gezi'}
   const dup=state.filter(r=>!r.temsil).length;
   const fs=[...ui.f.il,...ui.f.ilce.map(x=>x.split('|')[1]),...ui.f.vasif];
   $('#count').innerHTML=`${fs.length?`<span style="color:var(--ink)">${esc(fs.slice(0,6).join(', '))}${fs.length>6?` +${fs.length-6}`:''}</span> · `:''}${a.length} / ${state.length} ilan${dup?` · <button class="linkb" id="tglDup" type="button">${ui.tekrar?'Tekrarları gizle':`${dup} tekrar gizli, göster`}</button>`:''}`;
@@ -1674,6 +2129,9 @@ function renderRegion(){
   $('#bIlce').innerHTML=ilceler.map(k=>`<option${k===ui.bilce?' selected':''}>${esc(k)}</option>`).join('');
   const o=rows.find(x=>x.k===ui.bilce);
   $('#scat').innerHTML=o?scatter(o.a,{fz:o.fz}):'';
+  {const il=state.filter(r=>r.ilce===ui.bilce&&r.m2>0&&r.tapu!=='Hisseli'&&!r.aykiri),tT=trend(il.filter(r=>VG(r.vasif)==='Tarım')),tI=trend(il.filter(r=>VG(r.vasif)==='İmarlı'));
+   const deg=t=>{if(t.length<4)return '';const s=t.slice(-3),o3=t.slice(-6,-3);if(o3.length<2)return '';const a=median(s.map(x=>x.md)),b=median(o3.map(x=>x.md));return ` son 3 ay önceki 3 aya göre ${a>=b?'+':'−'}%${Math.abs(Math.round((a/b-1)*100))}`};
+   $('#trendBox').innerHTML=ui.bilce&&(tT.length||tI.length)?trendSvg([{ad:'Tarım',renk:VGC['Tarım'],v:tT},{ad:'İmarlı',renk:VGC['İmarlı'],v:tI}])+`<p class="mute" style="font-size:13px">${tT.length?`Tarım:${deg(tT)||' trend için en az 5 aylık veri gerekiyor'}.`:''} ${tI.length?`İmarlı:${deg(tI)||' trend için en az 5 aylık veri gerekiyor'}.`:''}</p>`:'<p class="mute">Bu ilçede trend için yeterli veri yok (bir ayda en az 3 ilan gerekiyor).</p>'}
   $('#scatNote').textContent=o?(o.fz?`${o.k}: parsel iki katına çıktığında m² fiyatı ortalama %${Math.abs(Math.round((2**o.fz.b-1)*100))} ${o.fz.b<0?'düşüyor':'artıyor'}. Noktaya dokunursan ilan açılır.`:`${o.k}: büyüklük etkisini hesaplamak için en az 8 ilan ve farklı büyüklükler gerekiyor. Noktaya dokunursan ilan açılır.`):'';
 }
 function renderData(){const o=state.filter(r=>r.ornek).length;$('#storeInfo').textContent=`${state.length} ilan (${state.length-o} toplayıcı/elle, ${o} örnek) · depolama: ${storeKind}. Bu sayfadaki veri sadece bu tarayıcıda durur; düzenli yedek al.`}
@@ -1700,13 +2158,15 @@ function detail(id){
     <div class="big" style="margin-top:10px"><div><b class="num">${tlk(r.ref.md*r.m2)}</b><span>bu büyüklükte beklenen</span></div><div><b class="num">${Math.round(r.ref.md).toLocaleString('tr-TR')} ₺</b><span>beklenen TL/m²</span></div><div><b class="num" style="color:${r.firsat>=0?'var(--good)':'var(--bad)'}">${r.firsat>=0?'−':'+'}${tlk(Math.abs(r.fiyat-r.ref.md*r.m2))}</b><span>${r.firsat>=0?'beklenenden ucuz':'beklenenden pahalı'}</span></div></div>
     <p class="mute" style="font-size:13.5px">Kıyas: ${esc(r.ref.lab)}, ${r.ref.n} ilan, güven ${r.ref.guven}. ${r.ref.yontem==='boyut'?`Büyüklük düzeltmeli: bu bölgede parsel iki katına çıkınca m² fiyatı ortalama %${Math.abs(Math.round((2**r.ref.b-1)*100))} ${r.ref.b<0?'düşüyor':'artıyor'}; kıyas buna göre yapıldı.`:'Büyüklük etkisi için yeterli veri yok; düz medyanla kıyaslandı.'}${r.pazarlik?' İlan uzun süredir yayında ya da fiyatı düşmüş: pazarlık payı olabilir.':''}</p>
     ${scatter(state.filter(x=>r.ref.ids.includes(x.id)),{fz:r.ref.fz,hl:r})}</div>`:''}
-  ${r.grupN>1?`<div class="sec"><h3>Aynı arsa ${r.grupN} ilanda</h3><p class="mute" style="font-size:13.5px;margin:0 0 6px">Alan, konum ve fiyat yakınlığına göre eşleştirildi. Analizde sadece bir tanesi sayılır.</p><table><tbody>${[r,...state.filter(x=>r.kardes.includes(x.id))].map(x=>`<tr><td>${esc(x.kaynak)}${x===r?' <span class="mute">(bu)</span>':''}<br><span class="mute" style="font-size:13px">${esc(x.kimden||'')} ${x.ilanT?trD(x.ilanT):''}</span></td><td class="n num">${tl(x.fiyat)}</td><td class="n">${x.url?`<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Aç ↗</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${teklifBolum(r)}${maliyetBolum(r)}${riskBolum(r)}${imarBolum(r)}
+  ${r.grupN>1?`<div class="sec"><h3>Aynı arsa ${r.grupN} ilanda</h3><p class="mute" style="font-size:13.5px;margin:0 0 6px">Alan, konum, metin ve fiyat yakınlığına göre eşleştirildi (silinip yeniden konanlar dahil). Analizde sadece bir tanesi sayılır.${r.bek&&r.bek.fiyatlar&&r.bek.fiyatlar.max>r.bek.fiyatlar.min*1.01?` <b style="color:var(--good)">En ucuzu: ${esc(r.bek.fiyatlar.ucuz.kaynak)}${r.bek.fiyatlar.ucuz.kimden?' · '+esc(r.bek.fiyatlar.ucuz.kimden):''}, ${tlk(r.bek.fiyatlar.min)}</b>; aradaki fark ${tlk(r.bek.fiyatlar.max-r.bek.fiyatlar.min)}.`:''}</p><table><tbody>${[r,...state.filter(x=>r.kardes.includes(x.id))].map(x=>`<tr><td>${esc(x.kaynak)}${x===r?' <span class="mute">(bu)</span>':''}<br><span class="mute" style="font-size:13px">${esc(x.kimden||'')} ${x.ilanT?trD(x.ilanT):''}</span></td><td class="n num">${tl(x.fiyat)}${x.aktif?'':'<br><span class="mute" style="font-size:12px">yayında değil</span>'}</td><td class="n">${x.url?`<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Aç ↗</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${saticiSatir(r)}
   <div class="row">
     ${linkler(r,'btn pri sm')}
     ${r.no?`<a class="btn sm" href="https://gecmisi.com.tr/" target="_blank" rel="noopener" data-copy="${esc(r.no)}" data-msg="İlan no kopyalandı: yapıştırıp sorgula">Fiyat geçmişi</a>`:''}
     ${r.lat?`<a class="btn sm" href="https://www.google.com/maps?q=${r.lat},${r.lon}" target="_blank" rel="noopener">Harita</a>`:''}
   </div>
-  ${cevreBolum(r)}
+  ${cevreBolum(r)}${sahaBolum(r)}${kontrolBolum(r)}
   <div class="sec"><h3>TKGM parsel sorgusu</h3>
     ${r.ada&&r.parsel?'':'<p class="mute" style="margin:0 0 6px">Bu ilanda ada/parsel yok. TKGM sorgusu için önce ilandan veya emlakçıdan ada ve parsel numarasını öğren, sonra “Bilgileri düzenle” ile ekle.</p>'}
     <table><tbody>${[['İl',r.il],['İlçe',r.ilce],['Mahalle / köy',r.mah],['Ada',r.ada],['Parsel',r.parsel]].map(([k,v])=>`<tr><td class="mute">${k}</td><td>${v?esc(v):'–'}</td><td class="n">${v?`<button class="btn sm" type="button" data-copy="${esc(v)}" data-msg="${k} kopyalandı">Kopyala</button>`:''}</td></tr>`).join('')}</tbody></table>
@@ -1720,11 +2180,12 @@ function detail(id){
     <div class="f"><label for="dDurum">Durum</label><select id="dDurum">${DURUM.map(d=>`<option${d===r.durum?' selected':''}>${d}</option>`).join('')}</select></div>
     <div class="f"><label for="dAktif">Yayında mı</label><select id="dAktif"><option value="1"${r.aktif?' selected':''}>Yayında</option><option value="0"${r.aktif?'':' selected'}>Kalktı / satıldı</option></select></div>
     <div class="f full"><label for="dNot">Notlar (emlakçı, pazarlık, saha gözlemi)</label><textarea id="dNot">${esc(r.notlar)}</textarea></div></div></div>
-  <div class="sec mute" style="font-size:13.5px">Kaynak: ${esc(r.kaynak)}${r.no?' · İlan no '+esc(r.no):''} · İlk görülme ${trD(r.ilk)} · Son görülme ${trD(r.son)} · Bilgi seviyesi: ${r.seviye==='detay'?'tam':'liste (eksik olabilir)'}${r.ornek?' · örnek veri':''}</div>
+  <div class="sec mute" style="font-size:13.5px">Kaynak: ${esc(r.kaynak)}${r.kimden?' · '+esc(r.kimden):''}${r.satici?' · '+esc(r.satici):''}${r.foto!=null?' · '+r.foto+' fotoğraf':''}${r.no?' · İlan no '+esc(r.no):''} · İlk görülme ${trD(r.ilk)} · Son görülme ${trD(r.son)} · Bilgi seviyesi: ${r.seviye==='detay'?'tam':'liste (eksik olabilir)'}${r.ornek?' · örnek veri':''}</div>
   <div class="row"><button class="btn pri" id="dSave">Kaydet</button><button class="btn" id="dEdit">Bilgileri düzenle</button><button class="btn danger" id="dDel">Sil</button></div>`);
   $('#addPrice').onclick=()=>{const v=+$('#newPrice').value.replace(/\D/g,'');if(!v)return toast('Geçerli bir fiyat gir');r.hist.push({t:today(),fiyat:v});r.fiyat=v;r.son=today();r.degisti=nowIso();save();render();detail(r.id);toast('Fiyat eklendi')};
   $('#dSave').onclick=()=>{r.durum=$('#dDurum').value;r.aktif=$('#dAktif').value==='1';r.notlar=$('#dNot').value;r.degisti=r.kullaniciT=nowIso();save();render();closeSheet();toast('Kaydedildi')};
   $('#dEdit').onclick=()=>form(r);
+  kararBaglan(r);
   $('#dDel').onclick=()=>askConfirm('Bu ilan silinsin mi?','Sil',()=>{sil([r.id]);state=state.filter(x=>x.id!==r.id);save();render();toast('Silindi')});
 }
 function form(r){
@@ -1762,13 +2223,15 @@ function filterSheet(){
   <h3 class="fh">Arazi türü</h3><div class="wrapchips">${chips('vasif',VASIF.map(v=>[v,v,say(r=>r.vasif===v)]).filter(x=>x[2]))}</div>
   <h3 class="fh">Diğer</h3>
   <div class="grid2">${sel('tapu','Tapu',TAPU)}${sel('durum','Durum',DURUM)}
-  ${inp('m2min','En az m²')}${inp('m2max','En çok m²')}${inp('fmax','En yüksek fiyat (₺)')}</div>
+  <div class="f"><label for="f_risk">Risk</label><select id="f_risk"><option value="">Hepsi</option><option value="ciddiYok"${f.risk==='ciddiYok'?' selected':''}>Ciddi riski olmayanlar</option><option value="temiz"${f.risk==='temiz'?' selected':''}>Hiç risk işareti olmayanlar</option></select></div>
+  <div class="f"><label for="f_gezi">Gezi listesi</label><select id="f_gezi"><option value="">Hepsi</option><option value="1"${f.gezi?' selected':''}>Sadece gezi listesi</option></select></div>
+  ${inp('m2min','En az m²')}${inp('m2max','En çok m²')}${inp('fmax','En yüksek fiyat (₺)')}${inp('imarMin','En az imar ihtimali (0–100)')}</div>
   <h3 class="fh">Çevre (en fazla, km)</h3><div class="grid2">${inp('deniz','Denize')}${inp('su','Irmak veya göle')}${inp('yol','Asfalt yola')}${inp('koy','Köy/mahalleye')}${inp('rmin','En az rakım (m)')}${inp('rmax','En çok rakım (m)')}</div>
   <p class="mute" style="font-size:13px">Çevre filtreleri sadece çevre bilgisi hesaplanmış ilanlarda çalışır.</p>
   <div class="row" style="position:sticky;bottom:0;background:var(--paper);padding:10px 0 4px"><button class="btn pri" id="fApply">Uygula</button><button class="btn" id="fClear">Temizle</button></div>`);
   $('#sheetIn').onclick=e=>{const c=e.target.closest('[data-fg]');if(!c)return;const g=c.dataset.fg,v=c.dataset.fv,i=t[g].indexOf(v);i<0?t[g].push(v):t[g].splice(i,1);c.setAttribute('aria-pressed',i<0);
     if(g==='il'){t.ilce=t.ilce.filter(x=>!t.il.length||t.il.includes(x.split('|')[0]));$('#fIlce').innerHTML=ilceHtml()}};
-  $('#fApply').onclick=()=>{for(const k in f){if(Array.isArray(f[k])){f[k]=[...t[k]];continue}const v=$('#f_'+k).value;f[k]=/^(m2min|m2max|fmax|rmin|rmax)$/.test(k)?v.replace(/\D/g,''):/^(deniz|su|yol|koy)$/.test(k)?v.replace(/[^\d.,]/g,''):v}closeSheet();renderList()};
+  $('#fApply').onclick=()=>{for(const k in f){if(Array.isArray(f[k])){f[k]=[...t[k]];continue}const v=$('#f_'+k).value;f[k]=/^(m2min|m2max|fmax|rmin|rmax|imarMin)$/.test(k)?v.replace(/\D/g,''):/^(deniz|su|yol|koy)$/.test(k)?v.replace(/[^\d.,]/g,''):v}closeSheet();renderList()};
   $('#fClear').onclick=()=>{for(const k in f)f[k]=Array.isArray(f[k])?[]:'';closeSheet();renderList()};
 }
 
@@ -1784,7 +2247,11 @@ function merge(list,src){
       const last=cur.hist[cur.hist.length-1];
       if(!last||last.fiyat!==+x.fiyat){if(last&&+x.fiyat<last.fiyat)dusen++;cur.hist.push({t,fiyat:+x.fiyat});cur.fiyat=+x.fiyat}
       if(x.aktif!==false)delete cur.kalkis;
-      for(const f of ['url','baslik','vasif','tapu','ada','parsel','lat','lon','kimden','ilanT','mah','il','ilce','cevre','kalkis'])if(x[f]!=null&&x[f]!==''&&!(f==='tapu'&&x[f]==='Bilinmiyor')&&!(f==='vasif'&&x[f]==='Diğer'))cur[f]=x[f];
+      for(const f of ['url','baslik','vasif','tapu','ada','parsel','lat','lon','kimden','ilanT','mah','il','ilce','cevre','kalkis','hisseOran','ahash','foto','satici'])if(x[f]!=null&&x[f]!==''&&!(f==='tapu'&&x[f]==='Bilinmiyor')&&!(f==='vasif'&&x[f]==='Diğer')){
+        if((f==='lat'||f==='lon')&&cur.konumElle)continue;
+        if(f==='cevre'&&cur.cevre&&!cur.cevre.hata&&(((cur.cevre.v||1)>(x.cevre.v||1))||(cur.cevre.kesinlik==='ilan'&&x.cevre.kesinlik!=='ilan')||(cur.konumElle&&cur.cevre.kesinlik==='ilan')))continue;
+        cur[f]=x[f]}
+      if(Array.isArray(x.isaret)&&x.seviye==='detay')cur.isaret=x.isaret;
       for(const f of ['yol','elektrik','su'])if(x[f]===true)cur[f]=true;
       if(x.seviye==='detay')cur.seviye='detay';cur.ornek=false;cur.son=t;cur.degisti=nowIso();cur.aktif=x.aktif!==false;guncel++;
     }else{
@@ -1803,9 +2270,9 @@ function importText(txt,src){
 }
 const backup=()=>JSON.stringify({uygulama:'Arsa Radarı',surum:1,tarih:today(),ilanlar:state},null,1);
 function csv(){
-  const cols=['kaynak','no','baslik','il','ilce','mah','m2','fiyat','tlm2','vasif','tapu','ada','parsel','kimden','ilanT','ilk','son','durum','firsat','url','notlar'];
+  const cols=['kaynak','no','baslik','il','ilce','mah','m2','fiyat','tlm2','toplamMaliyet','vasif','tapu','ada','parsel','kimden','satici','ilanT','ilk','son','beklemeGun','durum','firsat','hedefTeklif','imarIhtimali','ciddiRisk','url','notlar'];
   const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  return cols.join(';')+'\n'+state.map(r=>cols.map(c=>c==='tlm2'?Math.round(r.fiyat/r.m2):c==='firsat'?(r.firsat==null?'':Math.round(r.firsat*100)+'%'):r[c]).map(q).join(';')).join('\n');
+  return cols.join(';')+'\n'+state.map(r=>cols.map(c=>c==='tlm2'?Math.round(r.fiyat/r.m2):c==='firsat'?(r.firsat==null?'':Math.round(r.firsat*100)+'%'):c==='toplamMaliyet'?Math.round(maliyet(r).toplam):c==='beklemeGun'?(r.bek&&r.bek.gun):c==='hedefTeklif'?((teklif(r)||{}).hedef||''):c==='imarIhtimali'?(r.imar&&!r.imar.imarli?r.imar.p:''):c==='ciddiRisk'?riskler(r).filter(x=>x.s==='k').map(x=>x.t).join(' | '):r[c]).map(q).join(';')).join('\n');
 }
 
 /* ---------- toplayıcıdan (userscript) gelen veri: F2 için hazır kanal ---------- */
@@ -1843,6 +2310,13 @@ $('#cpJson').onclick=()=>copy(backup(),'Yedek panoya kopyalandı');
 document.querySelectorAll('.cpUs').forEach(b=>b.onclick=()=>{const t=document.createElement('textarea');t.innerHTML=$('#usCode').textContent;copy(t.value,'Toplayıcı kodu kopyalandı')});
 {const m=($('#usCode').textContent.match(/@version\s+([\d.]+)/)||[])[1];$('#usVer').textContent=m?`Güncel toplayıcı sürümü: ${m}. Toplayıcıda ⋯ menüsünün en üstünde senin sürümün yazar; farklıysa güncelle.`:''}
 $('#cpCsv').onclick=()=>copy(csv(),'CSV kopyalandı; Excel\'e yapıştır');
+const AYAR_K=['tapuHarci','doner','komisyon','kdv','elektrikTLm','citTLm','sondaj','pazarTaban'];
+function ayarUI(){for(const k of AYAR_K){const el=$('#a_'+k);if(el)el.value=ayar[k]===''||ayar[k]==null?'':String(ayar[k]).replace('.',',')}}
+ayarUI();
+$('#ayarKaydetBtn').onclick=()=>{for(const k of AYAR_K){const v=$('#a_'+k).value.trim().replace(/\./g,'').replace(',','.');ayar[k]=v===''?'':+v}ayar.degisti=nowIso();ayarKaydet();render();toast('Ayarlar kaydedildi')};
+$('#ayarSifirla').onclick=()=>{ayar={...AYAR0,degisti:nowIso()};ayarKaydet();ayarUI();render();toast('Varsayılan ayarlar')};
+$('#cevreToplu').onclick=()=>{if(!document.documentElement.dataset.arCevre)return toast('Bunun için paneli toplayıcının (0.6.0 ve üstü) kurulu olduğu Firefox’ta aç');cevreTopluHesapla()};
+$('#geziBtn').onclick=()=>geziSheet();
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>importText(t,'Dosya'));e.target.value=''};
 $('#importPaste').onclick=()=>{const v=$('#pasteIn').value.trim();if(!v)return toast('Önce JSON yapıştır');importText(v,'Yapıştırma');$('#pasteIn').value=''};
 $('#loadSample').onclick=()=>{const s=buildSample();const ids=new Set(state.map(r=>r.id));state.push(...s.filter(r=>!ids.has(r.id)));save();render();toast('Örnek veri yüklendi')};
@@ -1851,7 +2325,7 @@ $('#wipe').onclick=()=>askConfirm(syncCfg?'Tüm ilanlar silinsin mi? Eşitleme a
 
 /* ---------- cihazlar arası eşitleme (gizli GitHub deposu) ---------- */
 const nowIso=()=>new Date().toISOString();
-const HESAPLANAN=['ref','firsat','grupN','temsil','kardes','aykiri','pazarlik'];
+const HESAPLANAN=['ref','firsat','grupN','temsil','kardes','aykiri','pazarlik','bek','imar'];
 const SYNC_DOSYA='veri.json';
 let syncCfg=(()=>{try{return JSON.parse(localStorage.getItem('ar-sync')||'null')}catch(e){return null}})();
 let silinen=(()=>{try{return JSON.parse(localStorage.getItem('ar-silinen')||'{}')}catch(e){return {}}})();
@@ -1888,12 +2362,15 @@ function yerelBirlestir(data){
     if(!y){state.push(x);idx.set(x.id,x);gelen++;degisti=true;continue}
     const hm=new Map();for(const p of [...(y.hist||[]),...(x.hist||[])])hm.set((p.t||'')+'|'+p.fiyat,p);
     const hist=[...hm.values()].sort((a,b)=>(a.t||'').localeCompare(b.t||''));
-    const kul=(y.kullaniciT||'')>=(x.kullaniciT||'')?{notlar:y.notlar,durum:y.durum,kullaniciT:y.kullaniciT}:{notlar:x.notlar,durum:x.durum,kullaniciT:x.kullaniciT};
+    const KUL=['notlar','durum','gezi','kontrol','saha','maliyet','konumElle'],kaynak=(y.kullaniciT||'')>=(x.kullaniciT||'')?y:x,kul={kullaniciT:kaynak.kullaniciT};for(const k of KUL)kul[k]=kaynak[k];
+    if(kaynak===y&&!y.konumElle&&x.konumElle){kul.konumElle=true}
     if(kul.kullaniciT!==y.kullaniciT)degisti=true;
+    const konum=kul.konumElle?(kaynak.konumElle?{lat:kaynak.lat,lon:kaynak.lon}:{lat:x.lat,lon:x.lon}):null;
     if((x.degisti||'')>(y.degisti||'')){Object.assign(y,x);degisti=true}
-    Object.assign(y,kul);
+    Object.assign(y,kul);if(konum&&konum.lat){y.lat=konum.lat;y.lon=konum.lon}
     if(hist.length!==(y.hist||[]).length){y.hist=hist;y.fiyat=hist[hist.length-1].fiyat;degisti=true}
   }
+  if(data.ayarlar&&(data.ayarlar.degisti||'')>(ayar.degisti||'')){ayar={...AYAR0,...data.ayarlar};ayarKaydet(true);degisti=true;ayarUI()}
   let pDegisti=false;const pidx=new Map(parseller.map(x=>[x.id,x]));
   for(const x of data.parseller||[]){const k='parsel:'+x.id;if(silinen[k]&&silinen[k]>=(x.degisti||''))continue;const y=pidx.get(x.id);
     if(!y){parseller.push(x);pidx.set(x.id,x);pDegisti=true}else if((x.degisti||'')>(y.degisti||'')){Object.assign(y,x);pDegisti=true}}
@@ -1913,8 +2390,8 @@ async function esitle(elle){
     for(let deneme=0;deneme<2;deneme++){
       const {data,sha}=await uzakOku();
       const sonuc=data?yerelBirlestir(data):{gelen:0,degisti:false};
-      const ilanlar=esitlenecek(),pars=[...parseller].sort((a,b)=>a.id<b.id?-1:1),paket={uygulama:'Arsa Radarı',surum:3,ilanlar,parseller:pars,silinen};
-      const ayni=data&&kanon({i:data.ilanlar||[],p:data.parseller||[],s:data.silinen||{}})===kanon({i:ilanlar,p:pars,s:silinen});
+      const ilanlar=esitlenecek(),pars=[...parseller].sort((a,b)=>a.id<b.id?-1:1),paket={uygulama:'Arsa Radarı',surum:4,ilanlar,parseller:pars,silinen,ayarlar:ayar};
+      const ayni=data&&kanon({i:data.ilanlar||[],p:data.parseller||[],s:data.silinen||{},a:data.ayarlar||null})===kanon({i:ilanlar,p:pars,s:silinen,a:ayar});
       if(sonuc.degisti){await save(true);render()}
       if(sonuc.pDegisti){parselKaydet(true);parselListe()}
       if(!ayni){
