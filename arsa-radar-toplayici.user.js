@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.6.0
+// @version      0.6.1
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -36,7 +36,7 @@
 
 (function () {
   'use strict';
-  const SURUM = '0.6.0';
+  const SURUM = '0.6.1';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -392,18 +392,27 @@
   async function geokod(r) {
     const ob = onbellek(), k = 'g:' + geokodAnahtar(r);
     if (ob[k]) return ob[k];
-    const temiz = (s) => (s || '').replace(/\(.*?\)/g, '').replace(/\s+(Köyü|Mahallesi|Mah\.?)$/i, '').trim();
-    const denemeler = [temiz(r.mah) && `${temiz(r.mah)}, ${r.ilce}, ${r.il}`, r.ilce && `${r.ilce}, ${r.il}`].filter(Boolean);
+    const temiz = (s) => (s || '').replace(/\(.*?\)/g, '').replace(/\s+(Köyü|Köy|Mahallesi|Mahalle|Mah\.?|Mh\.?|Beldesi|Kasabası)$/i, '').trim();
+    const mah = temiz(r.mah), il = temiz(r.il), ilce0 = temiz(r.ilce);
+    /* "Merkez" bir yer adı değil: merkez ilçede il adıyla ara */
+    const ilce = !ilce0 || /^merkez$/i.test(ilce0) ? '' : ilce0;
+    const yer = (...a) => a.filter(Boolean).join(', ');
+    const denemeler = [...new Set([mah && yer(mah, ilce, il), mah && ilce && yer(mah, il), mah && yer(mah + (/\s(köyü|mahallesi)$/i.test(r.mah || '') ? '' : ' köyü'), ilce || il), ilce && yer(ilce, il), !ilce && il && il].filter(Boolean))];
+    const tum = [];
     for (const q of denemeler) {
-      await bekle(1200);
+      await bekle(1100);
       let j = null;
       try { j = JSON.parse(await istekTekrar({ url: 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&accept-language=tr&q=' + encodeURIComponent(q) }))[0]; }
-      catch (e) { sonHata = e.message;
-        const t2 = await istekTekrar({ url: 'https://photon.komoot.io/api/?limit=1&lat=39&lon=35&q=' + encodeURIComponent(q + ', Türkiye') });
-        const f = (JSON.parse(t2).features || []).find((x) => x.properties && x.properties.countrycode === 'TR');
-        if (f) j = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; }
-      if (j) { const v = { lat: +j.lat, lon: +j.lon, kesinlik: q.startsWith(temiz(r.mah) || '\u0000') ? 'köy' : 'ilçe' }; const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2); return v; }
+      catch (e) { sonHata = e.message; }
+      if (!j) {
+        try { const t2 = await istekTekrar({ url: 'https://photon.komoot.io/api/?limit=3&lat=39&lon=35&q=' + encodeURIComponent(q + ', Türkiye') });
+          const f = (JSON.parse(t2).features || []).find((x) => x.properties && x.properties.countrycode === 'TR' && (!il || !x.properties.state || x.properties.state.toLocaleLowerCase('tr').includes(il.toLocaleLowerCase('tr').slice(0, 4))));
+          if (f) j = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; } catch (e) { sonHata = e.message; }
+      }
+      tum.push(q);
+      if (j) { const v = { lat: +j.lat, lon: +j.lon, kesinlik: mah && q.startsWith(mah) ? 'köy' : 'ilçe' }; const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2); return v; }
     }
+    geokod.son = tum.join(' / ') || '(il, ilçe, köy bilgisi yok)';
     return null;
   }
   /* metre cinsinden mesafe: noktadan doğru parçasına (yerel düzlem yaklaşımı) */
@@ -526,7 +535,7 @@
   }
   async function cevreHesapla(rec) {
     let p = rec.lat && rec.lon ? { lat: +rec.lat, lon: +rec.lon, kesinlik: 'ilan' } : await geokod(rec);
-    if (!p) return { hata: 'konum bulunamadı' };
+    if (!p) return { hata: `konum bulunamadı: ${geokod.son || ''}${sonHata ? ' · ' + sonHata : ''}` };
     let m = null, mHata = '';
     try { m = await mesafeler(p); } catch (e) { mHata = e.message; sonHata = e.message; }
     const a = await arazi(p).catch((e) => { sonHata = e.message; return null; });

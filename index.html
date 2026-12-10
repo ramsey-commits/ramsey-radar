@@ -470,7 +470,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 <script type="text/plain" id="usCode">// ==UserScript==
 // @name         Arsa Radarı Toplayıcı
 // @namespace    arsa-radar
-// @version      0.6.0
+// @version      0.6.1
 // @description  Emlakjet, Hepsiemlak ve Sahibinden ilan sayfalarındaki arsa/tarla ilanlarını kaydeder; fiyat geçmişini tutar ve Arsa Radarı paneline aktarır.
 // @match        https://www.emlakjet.com/*
 // @match        https://www.hepsiemlak.com/*
@@ -505,7 +505,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
 
 (function () {
   'use strict';
-  const SURUM = '0.6.0';
+  const SURUM = '0.6.1';
   const KEY = 'ilanlar', META = 'meta';
 
   /* ---------- depolama ---------- */
@@ -861,18 +861,27 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   async function geokod(r) {
     const ob = onbellek(), k = 'g:' + geokodAnahtar(r);
     if (ob[k]) return ob[k];
-    const temiz = (s) => (s || '').replace(/\(.*?\)/g, '').replace(/\s+(Köyü|Mahallesi|Mah\.?)$/i, '').trim();
-    const denemeler = [temiz(r.mah) &amp;&amp; `${temiz(r.mah)}, ${r.ilce}, ${r.il}`, r.ilce &amp;&amp; `${r.ilce}, ${r.il}`].filter(Boolean);
+    const temiz = (s) => (s || '').replace(/\(.*?\)/g, '').replace(/\s+(Köyü|Köy|Mahallesi|Mahalle|Mah\.?|Mh\.?|Beldesi|Kasabası)$/i, '').trim();
+    const mah = temiz(r.mah), il = temiz(r.il), ilce0 = temiz(r.ilce);
+    /* "Merkez" bir yer adı değil: merkez ilçede il adıyla ara */
+    const ilce = !ilce0 || /^merkez$/i.test(ilce0) ? '' : ilce0;
+    const yer = (...a) => a.filter(Boolean).join(', ');
+    const denemeler = [...new Set([mah &amp;&amp; yer(mah, ilce, il), mah &amp;&amp; ilce &amp;&amp; yer(mah, il), mah &amp;&amp; yer(mah + (/\s(köyü|mahallesi)$/i.test(r.mah || '') ? '' : ' köyü'), ilce || il), ilce &amp;&amp; yer(ilce, il), !ilce &amp;&amp; il &amp;&amp; il].filter(Boolean))];
+    const tum = [];
     for (const q of denemeler) {
-      await bekle(1200);
+      await bekle(1100);
       let j = null;
       try { j = JSON.parse(await istekTekrar({ url: 'https://nominatim.openstreetmap.org/search?format=jsonv2&amp;limit=1&amp;countrycodes=tr&amp;accept-language=tr&amp;q=' + encodeURIComponent(q) }))[0]; }
-      catch (e) { sonHata = e.message;
-        const t2 = await istekTekrar({ url: 'https://photon.komoot.io/api/?limit=1&amp;lat=39&amp;lon=35&amp;q=' + encodeURIComponent(q + ', Türkiye') });
-        const f = (JSON.parse(t2).features || []).find((x) => x.properties &amp;&amp; x.properties.countrycode === 'TR');
-        if (f) j = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; }
-      if (j) { const v = { lat: +j.lat, lon: +j.lon, kesinlik: q.startsWith(temiz(r.mah) || '\u0000') ? 'köy' : 'ilçe' }; const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2); return v; }
+      catch (e) { sonHata = e.message; }
+      if (!j) {
+        try { const t2 = await istekTekrar({ url: 'https://photon.komoot.io/api/?limit=3&amp;lat=39&amp;lon=35&amp;q=' + encodeURIComponent(q + ', Türkiye') });
+          const f = (JSON.parse(t2).features || []).find((x) => x.properties &amp;&amp; x.properties.countrycode === 'TR' &amp;&amp; (!il || !x.properties.state || x.properties.state.toLocaleLowerCase('tr').includes(il.toLocaleLowerCase('tr').slice(0, 4))));
+          if (f) j = { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }; } catch (e) { sonHata = e.message; }
+      }
+      tum.push(q);
+      if (j) { const v = { lat: +j.lat, lon: +j.lon, kesinlik: mah &amp;&amp; q.startsWith(mah) ? 'köy' : 'ilçe' }; const o2 = onbellek(); o2[k] = v; GM_setValue('cevreOnbellek', o2); return v; }
     }
+    geokod.son = tum.join(' / ') || '(il, ilçe, köy bilgisi yok)';
     return null;
   }
   /* metre cinsinden mesafe: noktadan doğru parçasına (yerel düzlem yaklaşımı) */
@@ -995,7 +1004,7 @@ details.mah{border-top:1px solid var(--line);padding:6px 0}details.mah summary{c
   }
   async function cevreHesapla(rec) {
     let p = rec.lat &amp;&amp; rec.lon ? { lat: +rec.lat, lon: +rec.lon, kesinlik: 'ilan' } : await geokod(rec);
-    if (!p) return { hata: 'konum bulunamadı' };
+    if (!p) return { hata: `konum bulunamadı: ${geokod.son || ''}${sonHata ? ' · ' + sonHata : ''}` };
     let m = null, mHata = '';
     try { m = await mesafeler(p); } catch (e) { mHata = e.message; sonHata = e.message; }
     const a = await arazi(p).catch((e) => { sonHata = e.message; return null; });
@@ -1911,7 +1920,7 @@ function cevreIste(r){
   return new Promise(res=>{
     if(!document.documentElement.dataset.arCevre)return res({hata:'Toplayıcı bu tarayıcıda yok ya da eski sürüm'});
     cevreBekleyen.set(r.id,res);
-    const p=r.lat&&r.lon?{lat:+r.lat,lon:+r.lon}:{};
+    const p=r.lat&&r.lon?{lat:+r.lat,lon:+r.lon}:r.cevre&&r.cevre.lat&&r.cevre.kesinlik==='ilan'?{lat:+r.cevre.lat,lon:+r.cevre.lon}:{};
     document.dispatchEvent(new CustomEvent('arsa-radar-cevre-iste',{detail:JSON.stringify({id:r.id,il:r.il,ilce:r.ilce,mah:r.mah,...p})}));
     setTimeout(()=>{if(cevreBekleyen.get(r.id)===res){cevreBekleyen.delete(r.id);res({hata:'Zaman aşımı'})}},180000);
   });
@@ -1920,11 +1929,14 @@ document.addEventListener('arsa-radar-cevre-geldi',e=>{let d={};try{d=JSON.parse
 const cevreEksik=r=>r.m2>0&&(r.lat||r.ilce)&&(!r.cevre||r.cevre.hata||r.cevre.mesafeHata||(r.cevre.v||1)<2);
 async function cevreTopluHesapla(){
   const a=state.filter(r=>!r.ornek&&r.temsil&&cevreEksik(r));if(!a.length)return toast('Tüm ilanların çevre bilgisi güncel');
-  const b=$('#cevreToplu');if(b)b.disabled=true;let ok=0,hata=0,son='';
+  const b=$('#cevreToplu');if(b)b.disabled=true;let ok=0,ag=0;const bas=[];
   for(const [i,r] of a.entries()){const el=$('#cevreTopluDurum');if(el)el.textContent=`${i+1}/${a.length} hesaplanıyor… (sayfayı kapatma)`;
-    const d=await cevreIste(r);if(d.cevre){r.cevre=d.cevre;if(!r.lat&&d.cevre.kesinlik==='ilan'){r.lat=d.cevre.lat;r.lon=d.cevre.lon}r.degisti=nowIso();ok++;if(ok%5===0){save();}}else{hata++;son=d.hata||''}
-    if(!ok&&hata>=3)break}
-  save();render();if(b)b.disabled=false;const el=$('#cevreTopluDurum');if(el)el.textContent=`Bitti: ${ok} hesaplandı${hata?`, ${hata} başarısız (${son})`:''}.`;
+    const d=await cevreIste(r);if(d.cevre){r.cevre=d.cevre;if(!r.lat&&d.cevre.kesinlik==='ilan'){r.lat=d.cevre.lat;r.lon=d.cevre.lon}r.degisti=nowIso();ok++;ag=0;if(ok%5===0){save();}}
+    else{bas.push({r,h:d.hata||'bilinmeyen hata'});
+      /* konum bulunamaması o ilana özgü; bağlantı hatası art arda 3 kez olursa dur */
+      if(!/konum bulunamadı/.test(d.hata||'')&&++ag>=3){bas.push({r:null,h:'Bağlantı sorunu nedeniyle durduruldu; Veri sekmesinden değil, toplayıcıda ⋯ → Bağlantı testi ile kontrol et'});break}}}
+  save();render();if(b)b.disabled=false;const el=$('#cevreTopluDurum');
+  if(el)el.innerHTML=`Bitti: ${ok} hesaplandı${bas.filter(x=>x.r).length?`, ${bas.filter(x=>x.r).length} başarısız:`:'.'}${bas.length?`<ul class="rlist">${bas.map(x=>x.r?`<li><a role="button" tabindex="0" style="cursor:pointer;text-decoration:underline" data-pt="${esc(x.r.id)}">${esc([x.r.mah,x.r.ilce,x.r.il].filter(Boolean).join(', ')||x.r.baslik||x.r.id)}</a>: ${esc(x.h)}</li>`:`<li><b>${esc(x.h)}</b></li>`).join('')}</ul><p class="mute" style="font-size:13px">Konumu bulunamayanlarda ilanı aç → Düzenle ile köy/ilçe adını düzelt ya da konum (koordinat) gir; sahadaysan “Sahadayım → Arsanın konumu yap”.</p>`:''}`;
 }
 
 /* --- ayrıntı ekranı bölümleri --- */
